@@ -70,7 +70,18 @@ def serpapi_get(params):
     q.update(params)
     url = "https://serpapi.com/search.json?" + urllib.parse.urlencode(q)
     try:
-        return json.loads(urllib.request.urlopen(url, timeout=40).read().decode("utf-8"))
+        res = json.loads(urllib.request.urlopen(url, timeout=40).read().decode("utf-8"))
+        info = {k: (len(v) if isinstance(v, list) else v) for k, v in res.items()
+                if k in ("error", "best_flights", "other_flights", "booking_options")}
+        print(f"  SerpApi {[k for k in params if k.endswith('token')] or 'search'} -> {info}")
+        if res.get("booking_options"):
+            print("  booking_options[0] =", json.dumps(res["booking_options"][0], ensure_ascii=False)[:600])
+        for key in ("best_flights", "other_flights"):
+            if res.get(key):
+                f0 = res[key][0]
+                print(f"  {key}[0] keys={list(f0.keys())} price={f0.get('price')}")
+                break
+        return res
     except urllib.error.HTTPError as e:
         print(f"SerpApi HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
         raise
