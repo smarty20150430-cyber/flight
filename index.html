@@ -1430,7 +1430,7 @@
                     : `${searchState.depDate} 출발 편도`;
                 const prompt = `${model.orig.city}(${model.orig.code}) 출발, ${model.dest.city}(${model.dest.code}) 도착, ${tripDesc} 항공권의 성인 1인 기준 최신 최저가 운임을 Google 검색으로 조사하여 요약해 주세요. 스카이스캐너, 구글 플라이트, 네이버 항공권, 트립닷컴 기준 최저가 금액(원화)과 경유 횟수, 추천 항공사를 알려주세요. 답변 마지막 줄에는 반드시 JSON 형식으로 {"skyscanner": 숫자, "google": 숫자, "naver": 숫자, "trip": 숫자} 를 포함해 주세요.`;
 
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({

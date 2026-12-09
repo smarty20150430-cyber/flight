@@ -88,7 +88,7 @@ def fetch_via_serpapi(fav):
     return None
 
 
-GEMINI_MODELS = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"]
 
 
 def fetch_via_gemini(fav):
