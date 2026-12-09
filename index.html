@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>글로벌 항공권 실시간 최저가 비교 & 트래킹 대시보드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border: 1px solid #e2e8f0;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .live-dot {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 sm:pb-8">
+
+    <!-- 상단 내비게이션 / 헤더 -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="flex items-center justify-between sm:justify-start gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-sky-500 p-2 rounded-xl text-white shadow-lg shadow-sky-500/30 shrink-0">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h1 class="text-base sm:text-xl font-bold tracking-tight">스마트 항공권 최저가 트래커</h1>
+                            <span id="backendSyncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+                                실시간 검색 지원
+                            </span>
+                        </div>
+                        <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">전 세계 노선 · 왕복/편도 · 성인·소아·유아 차등 운임 자동 계산</p>
+                    </div>
+                </div>
+                <button type="button" onclick="openAdminGate()" class="sm:hidden flex items-center gap-1 bg-slate-800 active:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs px-2.5 py-2 rounded-xl transition shrink-0">
+                    <span id="adminLockIconMobile">🔒</span>
+                    <span>관리자</span>
+                </button>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-2">
+                <button type="button" onclick="openAdminGate()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs sm:text-sm px-3 py-2.5 rounded-xl transition cursor-pointer">
+                    <span id="adminLockIcon">🔒</span>
+                    <span id="apiKeyStatusText">관리자 설정</span>
+                </button>
+                <button type="button" id="liveSearchBtn" onclick="runLiveFlightSearch()" class="flex items-center gap-2 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-sky-500/25 cursor-pointer">
+                    <svg id="searchIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <span id="searchBtnText">실시간 가격 업데이트 검색</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+
+        <!-- 알림 배너 / 메시지 박스 -->
+        <div id="toastBox" class="hidden rounded-xl p-3.5 sm:p-4 border text-xs sm:text-sm flex items-start justify-between gap-3 transition-all">
+            <div class="flex items-start gap-2.5">
+                <span id="toastIcon" class="mt-0.5">ℹ️</span>
+                <div id="toastMessage" class="font-medium leading-relaxed"></div>
+            </div>
+            <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-slate-600 font-bold p-1">✕</button>
+        </div>
+
+        <!-- 0. 범용 항공권 검색 조건 설정 패널 -->
+        <section class="glass-card rounded-2xl p-4 sm:p-6 shadow-md border-slate-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+                    <button type="button" id="tripRoundBtn" onclick="setTripType('round')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-sm transition">
+                        왕복 (Round-trip)
+                    </button>
+                    <button type="button" id="tripOneWayBtn" onclick="setTripType('oneway')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                        편도 (One-way)
+                    </button>
+                </div>
+
+                <!-- 자주 찾는 노선 빠른 전환 칩 -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span class="text-[11px] font-bold text-slate-400 shrink-0 mr-1">인기 노선:</span>
+                    <button type="button" onclick="applyQuickRoute('ICN','UIH')" class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">인천↔꾸이년</button>
+                    <button type="button" onclick="applyQuickRoute('ICN','DAD')" class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100">인천↔다낭</button>
+                    <button type="button" onclick="applyQuickRoute('ICN','NRT')" class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100">인천↔도쿄</button>
+                    <button type="button" onclick="applyQuickRoute('ICN','BKK')" class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100">인천↔방콕</button>
+                    <button type="button" onclick="applyQuickRoute('ICN','CDG')" class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100">인천↔파리</button>
+                </div>
+            </div>
+
+            <!-- 출발 나라/도시 & 도착 나라/도시 & 일정 입력 그리드 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-3">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">🛫 출발 나라 / 공항</label>
+                    <select id="originSelect" onchange="handleSearchParamChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none"></select>
+                </div>
+
+                <div class="lg:col-span-1 flex justify-center">
+                    <button type="button" onclick="swapAirports()" title="출발지와 도착지 바꾸기" class="w-full lg:w-10 h-10 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-700 border border-slate-200 flex items-center justify-center font-extrabold text-sm transition">
+                        ⇄
+                    </button>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">🛬 입국(도착) 나라 / 공항</label>
+                    <select id="destSelect" onchange="handleSearchParamChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none"></select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">📅 가는 날 (출발일)</label>
+                    <input type="date" id="depDateInput" value="2027-01-25" onchange="handleSearchParamChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+
+                <div class="lg:col-span-3" id="retDateWrapper">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">📅 오는 날 (귀국일)</label>
+                    <input type="date" id="retDateInput" value="2027-01-28" onchange="handleSearchParamChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <!-- 탑승객(성인/소아/유아 차등 요금) & 위탁 수하물 옵션 바 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+                <div class="md:col-span-8 bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-slate-800">👨‍👩‍👧‍👦 탑승 인원 선택 (연령별 차등 운임 자동 반영)</span>
+                        <span id="paxRateSummary" class="text-[11px] font-semibold text-sky-700">성인 100% · 소아 75% · 유아 10%</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-900 block">성인</span>
+                                <span class="text-[10px] text-slate-400">만 12세 이상 (100%)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustPax('adult', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                                <span id="adultCountText" class="w-5 text-center text-xs sm:text-sm font-black text-slate-900">1</span>
+                                <button type="button" onclick="adjustPax('adult', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-900 block">소아 (아이)</span>
+                                <span class="text-[10px] text-emerald-600 font-semibold">만 2~11세 (약 75%)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustPax('child', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                                <span id="childCountText" class="w-5 text-center text-xs sm:text-sm font-black text-slate-900">0</span>
+                                <button type="button" onclick="adjustPax('child', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-900 block">유아</span>
+                                <span class="text-[10px] text-amber-600 font-semibold">24개월 미만 (약 10%)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustPax('infant', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                                <span id="infantCountText" class="w-5 text-center text-xs sm:text-sm font-black text-slate-900">0</span>
+                                <button type="button" onclick="adjustPax('infant', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-4 flex flex-col justify-between bg-slate-50 rounded-xl p-3 border border-slate-200/80 gap-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-extrabold text-slate-800 block">🧳 위탁 수하물 (20kg)</span>
+                            <span id="baggageFeeHint" class="text-[11px] text-slate-500">좌석 승객(성인·소아)당 추가</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="baggageToggle" checked onchange="handleSearchParamChange()" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+                        </label>
+                    </div>
+                    <button type="button" onclick="runLiveFlightSearch()" class="w-full bg-slate-900 hover:bg-sky-600 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                        <span>🔍 선택한 조건으로 최저가 검색하기</span>
+                    </button>
+                    <button type="button" id="toggleFavoriteBtn" onclick="toggleCurrentFavorite()" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span id="favoriteStarIcon">⭐</span>
+                        <span id="favoriteBtnLabel">이 노선·날짜 즐겨찾기 추가</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. 현시점 사이트별 최저가 한눈에 보기 -->
+        <section id="section-overview" class="glass-card rounded-2xl p-4 sm:p-6 shadow-md border-sky-200/80 bg-gradient-to-br from-white via-white to-sky-50/40 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="bg-sky-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">LIVE 비교</span>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">현시점 사이트별 최저가 한눈에 보기</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        여정: <strong id="overviewScheduleBadge" class="text-slate-800">인천(ICN) ↔ 꾸이년(UIH) · 2027-01-25 ~ 2027-01-28</strong> ·
+                        인원: <strong id="overviewPaxBadge" class="text-sky-700">성인 1명</strong> ·
+                        옵션: <strong id="overviewBaggageBadge" class="text-sky-700">20kg 수하물 포함</strong>
+                    </p>
+                </div>
+                <div class="text-xs text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200 self-start sm:self-auto">
+                    기준 시각: <strong id="overviewTimestamp" class="text-slate-800">2026-12-07 00:00</strong>
+                </div>
+            </div>
+
+            <!-- 4개 사이트 카드 그리드 -->
+            <div id="siteOverviewGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+            <!-- 선택한 사이트 상세 운임 명세 & 스케줄 패널 -->
+            <div id="siteFlightDetailPanel" class="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 shadow-lg space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-700/80 pb-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="flightDetailSiteTag" class="bg-sky-500 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">스카이스캐너</span>
+                        <h3 class="text-sm sm:text-base font-bold" id="flightDetailTitle">연령별 산출 내역 및 상세 여정</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="flightDetailPriceBadge" class="text-base sm:text-lg font-black text-emerald-400">714,100원</span>
+                        <a id="flightDetailBookBtn" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-lg transition">
+                            이 사이트에서 예매 ↗
+                        </a>
+                    </div>
+                </div>
+                <div id="flightDetailLegs" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- 2. 4시간 간격 사이트별 가격 변동 추이 그래프 섹션 (즐겨찾기 전용) -->
+        <section id="section-chart" class="glass-card rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">⭐ 즐겨찾기 전용 추적</span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">약 4시간 간격 사이트별 가격 변동 추이</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        등록된 즐겨찾기 일정에 대해서만 4시간마다 백엔드에서 자동 수집됩니다. 아래 탭에서 추적할 즐겨찾기 일정을 선택하세요.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 self-start md:self-auto">
+                    <button type="button" onclick="openFavoritesExportModal()" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                        <span>📋 GitHub 즐겨찾기 설정 복사</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 즐겨찾기 선택 탭 바 -->
+            <div id="favoriteTabsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+            <!-- 범례 및 그래프 캔버스 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <span class="text-xs font-semibold text-slate-600">
+                    현재 그래프 대상: <strong id="chartRouteLabel" class="text-sky-700">인천(ICN)↔꾸이년(UIH) · 1/25~1/28</strong>
+                </span>
+                <div id="chartLegend" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <div class="relative w-full bg-slate-50/70 rounded-xl border border-slate-200/80 p-2 sm:p-4">
+                <div class="w-full h-64 sm:h-80 relative">
+                    <canvas id="priceTrendCanvas" class="w-full h-full block cursor-pointer"></canvas>
+                </div>
+            </div>
+
+            <!-- 클릭한 데이터 지점 상세 가격 카드 -->
+            <div id="pointDetailPanel" class="rounded-xl bg-sky-50/60 border border-sky-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-sky-600 text-white" id="detailSiteBadge">스카이스캐너</span>
+                        <span class="text-xs font-semibold text-slate-500" id="detailTimeText">측정 시각: 12/07 00:00</span>
+                        <span class="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200" id="detailStopoverText">1회 경유</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800" id="detailHeadline">
+                        위 그래프의 원하는 시간대 점을 클릭하면 상세 운임 내역이 표시됩니다.
+                    </p>
+                </div>
+                <div class="flex items-center gap-4 bg-white px-4 py-2.5 rounded-xl border border-sky-100 shadow-sm shrink-0">
+                    <div>
+                        <span class="text-[11px] text-slate-400 block">성인 1인 기본 운임</span>
+                        <span class="text-sm font-bold text-slate-700" id="detailBasePrice">638,500원</span>
+                    </div>
+                    <div class="h-7 w-px bg-slate-200"></div>
+                    <div>
+                        <span class="text-[11px] text-sky-600 font-semibold block" id="detailTotalLabel">전체 일행 합계</span>
+                        <span class="text-base sm:text-lg font-extrabold text-slate-900" id="detailFinalPrice">714,100원</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. AI 실시간 브리핑 결과 영역 (검색 실행 시 표시) -->
+        <section id="liveResultSection" class="hidden glass-card rounded-2xl p-4 sm:p-6 border-sky-200 bg-sky-50/40 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-sky-200/70 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🤖</span>
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">실시간 웹 검색 항공권 동향 브리핑</h3>
+                </div>
+                <span id="liveTimestamp" class="text-xs text-slate-500"></span>
+            </div>
+            <div id="liveResultContent" class="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2"></div>
+        </section>
+
+        <!-- 4. 예매 사이트 원클릭 조회 & 나의 가격 추적 로그 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 좌측: 예매 사이트 바로가기 -->
+            <section class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1">🔗 선택 여정 실시간 조회 바로가기</h3>
+                    <p class="text-xs text-slate-500 mb-4">
+                        현재 설정된 <span id="selectedScheduleLabel" class="font-bold text-sky-600">인천(ICN) ↔ 꾸이년(UIH) · 성인 1명</span> 조건이 그대로 반영되어 열립니다.
+                    </p>
+                    <div class="space-y-2.5" id="providerLinks"></div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
+                    <strong>💡 예매 체크포인트:</strong> 경유 노선 예매 시 반드시 <strong>단일 항공권(한 장 발권)</strong> 상품을 선택하세요. 소아(만 2~11세) 및 유아(24개월 미만)는 탑승일 기준 만 나이로 적용됩니다.
+                </div>
+            </section>
+
+            <!-- 우측: 가격 변동 기록장 -->
+            <section class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">📊 나의 가격 추적 로그</h3>
+                            <p class="text-xs text-slate-500">직접 확인한 가격과 실시간 AI 업데이트 결과가 자동 기록됩니다.</p>
+                        </div>
+                        <button type="button" onclick="resetLogs()" class="text-xs text-slate-400 hover:text-rose-500 underline">초기화</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                        <input type="text" id="logRouteInput" value="ICN↔UIH (왕복)" placeholder="노선/일정" class="sm:col-span-4 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 outline-none">
+                        <input type="text" id="logSiteInput" placeholder="사이트 (예: 스카이스캐너)" class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none">
+                        <input type="number" id="logPriceInput" placeholder="총 결제액 (원)" class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none">
+                        <button type="button" onclick="addPriceLog()" class="sm:col-span-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs py-2 px-3 rounded-lg transition cursor-pointer">
+                            + 기록
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-60 overflow-y-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-600 text-xs sticky top-0">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-semibold">기록 일시</th>
+                                    <th class="py-2.5 px-3 font-semibold">여정 / 인원</th>
+                                    <th class="py-2.5 px-3 font-semibold">조회처</th>
+                                    <th class="py-2.5 px-3 font-semibold text-right">총 결제액</th>
+                                    <th class="py-2.5 px-2 text-center">삭제</th>
+                                </tr>
+                            </thead>
+                            <tbody id="priceLogTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- 안드로이드 하단 고정 네비게이션 & 실시간 검색 바 -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <a href="#section-overview" class="flex flex-col items-center justify-center text-[11px] font-bold text-slate-600 active:text-sky-600 px-2 py-1">
+            <span class="text-base leading-none mb-0.5">🏷️</span>
+            <span>사이트비교</span>
+        </a>
+        <a href="#section-chart" class="flex flex-col items-center justify-center text-[11px] font-bold text-slate-600 active:text-sky-600 px-2 py-1">
+            <span class="text-base leading-none mb-0.5">📈</span>
+            <span>4시간추이</span>
+        </a>
+        <button type="button" id="mobileLiveSearchBtn" onclick="runLiveFlightSearch()" class="flex-1 flex items-center justify-center gap-1.5 bg-sky-500 active:bg-sky-600 text-white font-bold text-xs py-3 px-3 rounded-xl shadow-md shadow-sky-500/25">
+            <svg id="mobileSearchIcon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <span id="mobileSearchBtnText">실시간 가격 업데이트</span>
+        </button>
+    </nav>
+
+    <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-400">
+            스마트 항공권 최저가 비교 & 트래킹 대시보드 · 소아(75%)·유아(10%) 요금 비율은 일반 국제선 평균 기준이며 항공사 프로모션에 따라 실제 결제 시 소폭 차이가 발생할 수 있습니다.
+        </div>
+    </footer>
+
+    <!-- 관리자 설정 모달 (비밀번호 1206 인증 후 API 키 안내 및 입력) -->
+    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🔐</span>
+                    <h3 class="font-bold text-slate-900 text-base">관리자 전용 설정</h3>
+                </div>
+                <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600 font-bold p-1">✕</button>
+            </div>
+
+            <div id="adminAuthStep" class="space-y-4">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    API 키 관리 및 실시간 검색 엔진 설정은 관리자 전용 메뉴입니다. 계속하려면 <strong>관리자 버전 번호</strong>를 입력하세요.
+                </p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">관리자 버전 번호</label>
+                    <input type="password" id="adminPinInput" inputmode="numeric" maxlength="10" placeholder="버전 번호 4자리 입력" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold tracking-widest focus:ring-2 focus:ring-sky-500 outline-none">
+                    <p id="adminPinError" class="hidden text-xs text-rose-600 font-semibold mt-1.5">관리자 버전 번호가 일치하지 않습니다.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">취소</button>
+                    <button type="button" onclick="verifyAdminPin()" class="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl">확인</button>
+                </div>
+            </div>
+
+            <div id="adminConfigStep" class="hidden space-y-4">
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs text-sky-900 space-y-1.5 leading-relaxed">
+                    <div class="font-bold text-sky-800 flex items-center gap-1.5">
+                        <span>✅ 관리자 인증 완료 (v1206)</span>
+                    </div>
+                    <p><strong>[동작 원리 안내]</strong> Google AI Studio에서 발급받은 무료 Gemini API 키를 등록하면, 선택한 출발지·도착지·일정·인원 조건에 맞춰 실시간으로 Google 검색을 실행하여 최신 항공권 가격을 수집합니다.</p>
+                    <p class="text-[11px] text-sky-700">※ 입력된 키는 현재 브라우저의 로컬 저장소(localStorage)에만 안전하게 보관됩니다.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Google AI Studio API 키</label>
+                    <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... 또는 AQ.Ab8..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" onclick="clearAdminApiKey()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline">저장된 키 삭제</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeAdminModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">닫기</button>
+                        <button type="button" onclick="saveAdminApiKey()" class="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-xl shadow-sm">키 저장하기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GitHub favorites.json 내보내기 모달 -->
+    <div id="favoritesExportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⭐</span>
+                    <h3 class="font-bold text-slate-900 text-base">백엔드 자동 수집용 favorites.json</h3>
+                </div>
+                <button type="button" onclick="closeFavoritesExportModal()" class="text-slate-400 hover:text-slate-600 font-bold p-1">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                GitHub Actions 로봇이 4시간마다 <strong>아래 즐겨찾기 목록만</strong> 수집하도록 하려면, 아래 JSON 내용을 복사해 GitHub 저장소의 <strong><code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">favorites.json</code></strong> 파일에 붙여넣어 주세요.
+            </p>
+            <textarea id="favoritesJsonOutput" readonly rows="9" class="w-full bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl p-3.5 outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeFavoritesExportModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">닫기</button>
+                <button type="button" onclick="copyFavoritesJson()" class="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-xl shadow-sm">📋 JSON 전체 복사</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 글로벌 공항 데이터베이스 (국가, 도시명, 공항코드, 기준 왕복 기본가)
+        const airports = [
+            { code: 'ICN', country: '대한민국', city: '서울(인천)', label: '대한민국 · 서울/인천 (ICN)', region: 'KR', baseRoundTrip: 0 },
+            { code: 'GMP', country: '대한민국', city: '서울(김포)', label: '대한민국 · 서울/김포 (GMP)', region: 'KR', baseRoundTrip: 20000 },
+            { code: 'PUS', country: '대한민국', city: '부산(김해)', label: '대한민국 · 부산/김해 (PUS)', region: 'KR', baseRoundTrip: 15000 },
+            { code: 'UIH', country: '베트남', city: '꾸이년', label: '베트남 · 꾸이년 (UIH)', region: 'VN', baseRoundTrip: 638500, stops: '1회 경유 (호찌민/하노이)', airline: '비엣젯항공', bagFee: 75600 },
+            { code: 'DAD', country: '베트남', city: '다낭', label: '베트남 · 다낭 (DAD)', region: 'VN', baseRoundTrip: 389000, stops: '직항', airline: '티웨이/비엣젯', bagFee: 65000 },
+            { code: 'CXR', country: '베트남', city: '나트랑', label: '베트남 · 나트랑 (CXR)', region: 'VN', baseRoundTrip: 412000, stops: '직항', airline: '비엣젯/제주항공', bagFee: 65000 },
+            { code: 'SGN', country: '베트남', city: '호찌민', label: '베트남 · 호찌민 (SGN)', region: 'VN', baseRoundTrip: 398000, stops: '직항', airline: '비엣젯/베트남항공', bagFee: 65000 },
+            { code: 'NRT', country: '일본', city: '도쿄(나리타)', label: '일본 · 도쿄/나리타 (NRT)', region: 'JP', baseRoundTrip: 295000, stops: '직항', airline: '에어서울/진에어', bagFee: 55000 },
+            { code: 'KIX', country: '일본', city: '오사카(간사이)', label: '일본 · 오사카/간사이 (KIX)', region: 'JP', baseRoundTrip: 278000, stops: '직항', airline: '티웨이/피치항공', bagFee: 55000 },
+            { code: 'FUK', country: '일본', city: '후쿠오카', label: '일본 · 후쿠오카 (FUK)', region: 'JP', baseRoundTrip: 229000, stops: '직항', airline: '제주항공/진에어', bagFee: 50000 },
+            { code: 'BKK', country: '태국', city: '방콕(수완나품)', label: '태국 · 방콕 (BKK)', region: 'TH', baseRoundTrip: 445000, stops: '직항', airline: '에어부산/타이항공', bagFee: 70000 },
+            { code: 'TPE', country: '대만', city: '타이베이', label: '대만 · 타이베이 (TPE)', region: 'TW', baseRoundTrip: 318000, stops: '직항', airline: '에바/티웨이항공', bagFee: 60000 },
+            { code: 'CEB', country: '필리핀', city: '세부', label: '필리핀 · 세부 (CEB)', region: 'PH', baseRoundTrip: 335000, stops: '직항', airline: '세부퍼시픽/진에어', bagFee: 60000 },
+            { code: 'GUM', country: '미국(괌)', city: '괌', label: '미국 · 괌 (GUM)', region: 'US', baseRoundTrip: 485000, stops: '직항', airline: '진에어/대한항공', bagFee: 0 },
+            { code: 'CDG', country: '프랑스', city: '파리', label: '프랑스 · 파리 (CDG)', region: 'EU', baseRoundTrip: 1180000, stops: '직항 / 1회 경유', airline: '티웨이/아시아나', bagFee: 0 },
+            { code: 'LAX', country: '미국', city: '로스앤젤레스', label: '미국 · 로스앤젤레스 (LAX)', region: 'US', baseRoundTrip: 1090000, stops: '직항', airline: '에어프레미아/대한항공', bagFee: 0 }
+        ];
+
+        const CHILD_FARE_RATIO = 0.75;
+        const INFANT_FARE_RATIO = 0.10;
+
+        const siteMeta = [
+            { id: 'skyscanner', name: '스카이스캐너', color: '#0284c7', badge: '최저가 강점', spread: 0 },
+            { id: 'google', name: '구글 플라이트', color: '#10b981', badge: '공식 운임 기준', spread: 1200 },
+            { id: 'naver', name: '네이버 항공권', color: '#16a34a', badge: '카드 할인 혜택', spread: 2700 },
+            { id: 'trip', name: '트립닷컴', color: '#f97316', badge: '간편 결제', spread: 19500 }
+        ];
+
+        let searchState = {
+            tripType: 'round',
+            origin: 'ICN',
+            dest: 'UIH',
+            depDate: '2027-01-25',
+            retDate: '2027-01-28',
+            adult: 1,
+            child: 0,
+            infant: 0,
+            includeBaggage: true,
+            selectedSiteId: 'skyscanner',
+            liveOverrides: null
+        };
+
+        const defaultFavorites = [
+            {
+                id: 'ICN-UIH_2027-01-25_2027-01-28_round',
+                label: '인천(ICN)↔꾸이년(UIH) · 1/25~1/28',
+                origin: 'ICN',
+                dest: 'UIH',
+                tripType: 'round',
+                depDate: '2027-01-25',
+                retDate: '2027-01-28',
+                defaultPrice: 638500,
+                bagFee: 75600
+            },
+            {
+                id: 'ICN-DAD_2027-01-25_2027-01-28_round',
+                label: '인천(ICN)↔다낭(DAD) · 1/25~1/28',
+                origin: 'ICN',
+                dest: 'DAD',
+                tripType: 'round',
+                depDate: '2027-01-25',
+                retDate: '2027-01-28',
+                defaultPrice: 389000,
+                bagFee: 65000
+            }
+        ];
+
+        let favoriteRoutes = [];
+        try {
+            const savedFavs = localStorage.getItem('global_flight_favorites_v1');
+            favoriteRoutes = savedFavs ? JSON.parse(savedFavs) : [...defaultFavorites];
+        } catch (e) {
+            favoriteRoutes = [...defaultFavorites];
+        }
+
+        let activeFavoriteId = favoriteRoutes[0]?.id || '';
+        let backendData = null;
+        let visibleSites = { skyscanner: true, google: true, naver: true, trip: true };
+        let chartPoints = [];
+        let trendPoints = [];
+
+        function getCurrentConditionId() {
+            const retPart = searchState.tripType === 'round' ? searchState.retDate : 'oneway';
+            return `${searchState.origin}-${searchState.dest}_${searchState.depDate}_${retPart}_${searchState.tripType}`;
+        }
+
+        function saveFavoritesToStorage() {
+            try {
+                localStorage.setItem('global_flight_favorites_v1', JSON.stringify(favoriteRoutes));
+            } catch (e) {}
+        }
+
+        function updateFavoriteButtonState() {
+            const curId = getCurrentConditionId();
+            const exists = favoriteRoutes.some(f => f.id === curId);
+            const btn = document.getElementById('toggleFavoriteBtn');
+            const label = document.getElementById('favoriteBtnLabel');
+            if (!btn || !label) return;
+
+            if (exists) {
+                btn.className = 'w-full bg-amber-400 hover:bg-amber-500 text-slate-900 border border-amber-500 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm';
+                label.textContent = '즐겨찾기 등록됨 (클릭 시 해제)';
+            } else {
+                btn.className = 'w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer';
+                label.textContent = '이 노선·날짜 즐겨찾기 추가';
+            }
+        }
+
+        function toggleCurrentFavorite() {
+            const curId = getCurrentConditionId();
+            const idx = favoriteRoutes.findIndex(f => f.id === curId);
+            if (idx >= 0) {
+                if (favoriteRoutes.length <= 1) {
+                    showToast('최소 1개 이상의 즐겨찾기 일정이 필요합니다.', 'amber');
+                    return;
+                }
+                favoriteRoutes.splice(idx, 1);
+                if (activeFavoriteId === curId) {
+                    activeFavoriteId = favoriteRoutes[0].id;
+                }
+                saveFavoritesToStorage();
+                renderFavoriteTabs();
+                updateFavoriteButtonState();
+                selectFavoriteForChart(activeFavoriteId, false);
+                showToast('즐겨찾기에서 해제되었습니다.', 'sky');
+            } else {
+                const model = getRoutePricingModel();
+                const isRound = searchState.tripType === 'round';
+                const shortDep = searchState.depDate.slice(5).replace('-', '/');
+                const shortRet = searchState.retDate.slice(5).replace('-', '/');
+                const dateLabel = isRound ? `${shortDep}~${shortRet}` : `${shortDep} 편도`;
+                const newFav = {
+                    id: curId,
+                    label: `${model.orig.city}(${model.orig.code})${isRound ? '↔' : '→'}${model.dest.city}(${model.dest.code}) · ${dateLabel}`,
+                    origin: searchState.origin,
+                    dest: searchState.dest,
+                    tripType: searchState.tripType,
+                    depDate: searchState.depDate,
+                    retDate: searchState.retDate,
+                    defaultPrice: model.adultBaseFare,
+                    bagFee: model.unitBagFee || 65000
+                };
+                favoriteRoutes.unshift(newFav);
+                activeFavoriteId = newFav.id;
+                saveFavoritesToStorage();
+                renderFavoriteTabs();
+                updateFavoriteButtonState();
+                selectFavoriteForChart(activeFavoriteId, false);
+                showToast(`⭐ [${newFav.label}] 일정이 즐겨찾기에 추가되었습니다!`, 'emerald');
+            }
+        }
+
+        function renderFavoriteTabs() {
+            const bar = document.getElementById('favoriteTabsBar');
+            if (!bar) return;
+            bar.innerHTML = favoriteRoutes.map(fav => {
+                const isActive = fav.id === activeFavoriteId;
+                return `
+                    <div class="inline-flex items-center rounded-xl border ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'} shrink-0 transition">
+                        <button type="button" onclick="selectFavoriteForChart('${fav.id}', true)" class="px-3 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                            <span>⭐</span>
+                            <span>${fav.label}</span>
+                        </button>
+                        ${favoriteRoutes.length > 1 ? `
+                        <button type="button" onclick="removeFavoriteById('${fav.id}')" title="즐겨찾기 삭제" class="pr-2.5 pl-1 py-2 text-[11px] ${isActive ? 'text-slate-400 hover:text-rose-300' : 'text-slate-400 hover:text-rose-500'} cursor-pointer">✕</button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeFavoriteById(favId) {
+            if (favoriteRoutes.length <= 1) return;
+            favoriteRoutes = favoriteRoutes.filter(f => f.id !== favId);
+            if (activeFavoriteId === favId) {
+                activeFavoriteId = favoriteRoutes[0].id;
+            }
+            saveFavoritesToStorage();
+            renderFavoriteTabs();
+            updateFavoriteButtonState();
+            selectFavoriteForChart(activeFavoriteId, false);
+        }
+
+        function selectFavoriteForChart(favId, syncTopSearch = true) {
+            const fav = favoriteRoutes.find(f => f.id === favId) || favoriteRoutes[0];
+            if (!fav) return;
+            activeFavoriteId = fav.id;
+
+            if (syncTopSearch) {
+                searchState.origin = fav.origin;
+                searchState.dest = fav.dest;
+                searchState.tripType = fav.tripType || 'round';
+                searchState.depDate = fav.depDate;
+                searchState.retDate = fav.retDate || fav.depDate;
+
+                document.getElementById('originSelect').value = searchState.origin;
+                document.getElementById('destSelect').value = searchState.dest;
+                document.getElementById('depDateInput').value = searchState.depDate;
+                document.getElementById('retDateInput').value = searchState.retDate;
+                setTripType(searchState.tripType);
+            }
+
+            const chartLabel = document.getElementById('chartRouteLabel');
+            if (chartLabel) chartLabel.textContent = fav.label;
+
+            if (backendData && backendData.favoritesData && backendData.favoritesData[fav.id]) {
+                const fData = backendData.favoritesData[fav.id];
+                if (fData.latest) {
+                    searchState.liveOverrides = { ...fData.latest };
+                }
+                if (Array.isArray(fData.history) && fData.history.length > 0) {
+                    trendPoints = fData.history.map(pt => ({ ...pt }));
+                } else {
+                    rebuildTrendSeries(fav.defaultPrice);
+                }
+            } else {
+                rebuildTrendSeries(fav.defaultPrice);
+            }
+
+            renderFavoriteTabs();
+            updateFavoriteButtonState();
+            renderAll();
+        }
+
+        function openFavoritesExportModal() {
+            const payload = { favorites: favoriteRoutes };
+            document.getElementById('favoritesJsonOutput').value = JSON.stringify(payload, null, 2);
+            document.getElementById('favoritesExportModal').classList.remove('hidden');
+        }
+
+        function closeFavoritesExportModal() {
+            document.getElementById('favoritesExportModal').classList.add('hidden');
+        }
+
+        function copyFavoritesJson() {
+            const textarea = document.getElementById('favoritesJsonOutput');
+            textarea.select();
+            document.execCommand('copy');
+            showToast('favorites.json 내용이 클립보드에 복사되었습니다!', 'emerald');
+        }
+
+        const defaultLogs = [
+            { date: '2026-12-07 00:00', route: '⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)', site: '[즐겨찾기 자동수집] 스카이스캐너', price: 714100 }
+        ];
+
+        let priceLogs = [];
+        try {
+            const stored = localStorage.getItem('global_flight_logs_v1');
+            priceLogs = stored ? JSON.parse(stored) : [...defaultLogs];
+        } catch (e) {
+            priceLogs = [...defaultLogs];
+        }
+
+        function formatKRW(num) {
+            return Math.round(Number(num)).toLocaleString('ko-KR') + '원';
+        }
+
+        function getAirport(code) {
+            return airports.find(a => a.code === code) || airports[0];
+        }
+
+        function getPaxSummaryText() {
+            const parts = [`성인 ${searchState.adult}명`];
+            if (searchState.child > 0) parts.push(`소아 ${searchState.child}명`);
+            if (searchState.infant > 0) parts.push(`유아 ${searchState.infant}명`);
+            return parts.join(', ');
+        }
+
+        function getRoutePricingModel() {
+            const orig = getAirport(searchState.origin);
+            const dest = getAirport(searchState.dest);
+            const foreign = dest.region !== 'KR' ? dest : (orig.region !== 'KR' ? orig : airports[3]);
+            const domesticAdj = (orig.region === 'KR' ? orig.baseRoundTrip : 0) + (dest.region === 'KR' ? dest.baseRoundTrip : 0);
+
+            let roundBase = (foreign.baseRoundTrip || 450000) + domesticAdj;
+            const tripFactor = searchState.tripType === 'oneway' ? 0.56 : 1.0;
+            const adultBaseFare = Math.round((roundBase * tripFactor) / 100) * 100;
+
+            const rawBagFee = foreign.bagFee != null ? foreign.bagFee : 65000;
+            const unitBagFee = searchState.includeBaggage
+                ? Math.round((rawBagFee * tripFactor) / 100) * 100
+                : 0;
+
+            return {
+                orig,
+                dest,
+                foreign,
+                adultBaseFare,
+                unitBagFee,
+                stops: foreign.stops || '직항 / 1회 경유',
+                airline: foreign.airline || '주요 항공사'
+            };
+        }
+
+        function calculateFareBreakdown(adultBaseForSite, unitBagFee) {
+            const { adult, child, infant } = searchState;
+            const childUnitFare = Math.round((adultBaseForSite * CHILD_FARE_RATIO) / 100) * 100;
+            const infantUnitFare = Math.round((adultBaseForSite * INFANT_FARE_RATIO) / 100) * 100;
+
+            const adultTotalFare = adultBaseForSite * adult;
+            const childTotalFare = childUnitFare * child;
+            const infantTotalFare = infantUnitFare * infant;
+
+            const bagEligiblePax = adult + child;
+            const totalBaggageFee = unitBagFee * bagEligiblePax;
+            const grandTotal = adultTotalFare + childTotalFare + infantTotalFare + totalBaggageFee;
+
+            return {
+                adultBaseForSite,
+                childUnitFare,
+                infantUnitFare,
+                adultTotalFare,
+                childTotalFare,
+                infantTotalFare,
+                totalBaggageFee,
+                grandTotal
+            };
+        }
+
+        function buildProviderSearchUrls() {
+            const orig = searchState.origin;
+            const dest = searchState.dest;
+            const isRound = searchState.tripType === 'round';
+            const depCompact = searchState.depDate.replace(/-/g, '').slice(2);
+            const retCompact = searchState.retDate.replace(/-/g, '').slice(2);
+            const skyPath = isRound
+                ? `${orig.toLowerCase()}/${dest.toLowerCase()}/${depCompact}/${retCompact}/`
+                : `${orig.toLowerCase()}/${dest.toLowerCase()}/${depCompact}/`;
+
+            const skyUrl = `https://www.skyscanner.co.kr/transport/flights/${skyPath}?adults=${searchState.adult}&children=${searchState.child}&infants=${searchState.infant}&cabinclass=economy`;
+            const googleQuery = isRound
+                ? `Flights from ${orig} to ${dest} on ${searchState.depDate} through ${searchState.retDate}`
+                : `One way flights from ${orig} to ${dest} on ${searchState.depDate}`;
+            const googleUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(googleQuery)}&curr=KRW`;
+            const naverUrl = `https://flight.naver.com/flights/international/${orig}-${dest}-${searchState.depDate.replace(/-/g, '')}${isRound ? `/${dest}-${orig}-${searchState.retDate.replace(/-/g, '')}` : ''}?adult=${searchState.adult}&child=${searchState.child}&infant=${searchState.infant}&fareType=Y`;
+            const tripUrl = `https://kr.trip.com/flights/${orig.toLowerCase()}-to-${dest.toLowerCase()}/tickets-${orig.toLowerCase()}-${dest.toLowerCase()}?dcity=${orig.toLowerCase()}&acity=${dest.toLowerCase()}&ddate=${searchState.depDate}${isRound ? `&rdate=${searchState.retDate}&flighttype=rt` : '&flighttype=ow'}&adult=${searchState.adult}&child=${searchState.child}&infant=${searchState.infant}`;
+
+            return {
+                skyscanner: skyUrl,
+                google: googleUrl,
+                naver: naverUrl,
+                trip: tripUrl
+            };
+        }
+
+        function rebuildTrendSeries(customBasePrice) {
+            const fav = favoriteRoutes.find(f => f.id === activeFavoriteId) || favoriteRoutes[0];
+            const base = customBasePrice || fav?.defaultPrice || getRoutePricingModel().adultBaseFare;
+            const timeSlots = ['12/06 04:00', '12/06 08:00', '12/06 12:00', '12/06 16:00', '12/06 20:00', '12/07 00:00'];
+            const offsets = [9500, 6200, 4100, 2800, 1400, 0];
+
+            trendPoints = timeSlots.map((slot, i) => {
+                const sky = base + offsets[i];
+                return {
+                    time: slot,
+                    skyscanner: sky,
+                    google: sky + 1200,
+                    naver: sky + 2700,
+                    trip: sky + 19500
+                };
+            });
+        }
+
+        function initAirportDropdowns() {
+            const originSel = document.getElementById('originSelect');
+            const destSel = document.getElementById('destSelect');
+            const optionsHtml = airports.map(a => `<option value="${a.code}">${a.label}</option>`).join('');
+            originSel.innerHTML = optionsHtml;
+            destSel.innerHTML = optionsHtml;
+            originSel.value = searchState.origin;
+            destSel.value = searchState.dest;
+        }
+
+        function setTripType(type) {
+            searchState.tripType = type;
+            const roundBtn = document.getElementById('tripRoundBtn');
+            const oneWayBtn = document.getElementById('tripOneWayBtn');
+            const retWrapper = document.getElementById('retDateWrapper');
+            const retInput = document.getElementById('retDateInput');
+
+            if (type === 'round') {
+                roundBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-sm transition';
+                oneWayBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+                retWrapper.classList.remove('opacity-40', 'pointer-events-none');
+                retInput.disabled = false;
+            } else {
+                oneWayBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-sm transition';
+                roundBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+                retWrapper.classList.add('opacity-40', 'pointer-events-none');
+                retInput.disabled = true;
+            }
+            searchState.liveOverrides = null;
+            updateFavoriteButtonState();
+            renderAll();
+        }
+
+        function applyQuickRoute(origCode, destCode) {
+            document.getElementById('originSelect').value = origCode;
+            document.getElementById('destSelect').value = destCode;
+            handleSearchParamChange();
+        }
+
+        function swapAirports() {
+            const o = document.getElementById('originSelect').value;
+            const d = document.getElementById('destSelect').value;
+            document.getElementById('originSelect').value = d;
+            document.getElementById('destSelect').value = o;
+            handleSearchParamChange();
+        }
+
+        function adjustPax(type, delta) {
+            if (type === 'adult') {
+                searchState.adult = Math.max(1, Math.min(9, searchState.adult + delta));
+                if (searchState.infant > searchState.adult) {
+                    searchState.infant = searchState.adult;
+                }
+            } else if (type === 'child') {
+                searchState.child = Math.max(0, Math.min(8, searchState.child + delta));
+            } else if (type === 'infant') {
+                searchState.infant = Math.max(0, Math.min(searchState.adult, searchState.infant + delta));
+            }
+            document.getElementById('adultCountText').textContent = searchState.adult;
+            document.getElementById('childCountText').textContent = searchState.child;
+            document.getElementById('infantCountText').textContent = searchState.infant;
+            renderAll();
+        }
+
+        function handleSearchParamChange() {
+            searchState.origin = document.getElementById('originSelect').value;
+            searchState.dest = document.getElementById('destSelect').value;
+            searchState.depDate = document.getElementById('depDateInput').value || '2027-01-25';
+            searchState.retDate = document.getElementById('retDateInput').value || '2027-01-28';
+            searchState.includeBaggage = document.getElementById('baggageToggle').checked;
+            searchState.liveOverrides = null;
+
+            updateFavoriteButtonState();
+            const curId = getCurrentConditionId();
+            if (favoriteRoutes.some(f => f.id === curId)) {
+                selectFavoriteForChart(curId, false);
+            } else {
+                renderAll();
+            }
+        }
+
+        function selectSiteCard(siteId) {
+            searchState.selectedSiteId = siteId;
+            renderAll();
+        }
+
+        function renderAll() {
+            const model = getRoutePricingModel();
+            const urls = buildProviderSearchUrls();
+            const isRound = searchState.tripType === 'round';
+            const arrow = isRound ? '↔' : '→';
+            const dateSummary = isRound ? `${searchState.depDate} ~ ${searchState.retDate}` : `${searchState.depDate} (편도)`;
+            const paxText = getPaxSummaryText();
+
+            document.getElementById('overviewScheduleBadge').textContent = `${model.orig.city}(${model.orig.code}) ${arrow} ${model.dest.city}(${model.dest.code}) · ${dateSummary}`;
+            document.getElementById('overviewPaxBadge').textContent = paxText;
+            document.getElementById('overviewBaggageBadge').textContent = searchState.includeBaggage ? '20kg 수하물 포함' : '기내 수하물(7kg)만';
+            document.getElementById('selectedScheduleLabel').textContent = `${model.orig.city}(${model.orig.code}) ${arrow} ${model.dest.city}(${model.dest.code}) · ${paxText}`;
+
+            const logRouteInput = document.getElementById('logRouteInput');
+            if (logRouteInput) {
+                logRouteInput.value = `${model.orig.code}${arrow}${model.dest.code} (${isRound ? '왕복' : '편도'})`;
+            }
+
+            const computedSites = siteMeta.map(s => {
+                const adultBase = searchState.liveOverrides?.[s.id] || (model.adultBaseFare + s.spread);
+                const breakdown = calculateFareBreakdown(adultBase, model.unitBagFee);
+                return {
+                    ...s,
+                    adultBase,
+                    breakdown,
+                    url: urls[s.id]
+                };
+            });
+
+            const minTotal = Math.min(...computedSites.map(s => s.breakdown.grandTotal));
+
+            const grid = document.getElementById('siteOverviewGrid');
+            grid.innerHTML = computedSites.map(s => {
+                const isBest = s.breakdown.grandTotal === minTotal;
+                const isSelected = s.id === searchState.selectedSiteId;
+                const diff = s.breakdown.grandTotal - minTotal;
+
+                return `
+                    <div onclick="selectSiteCard('${s.id}')" class="rounded-2xl p-4 border-2 transition cursor-pointer flex flex-col justify-between gap-3 ${
+                        isSelected
+                            ? 'border-sky-500 bg-white shadow-lg shadow-sky-500/10'
+                            : 'border-slate-200 bg-white/90 hover:border-sky-300'
+                    }">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-sm font-extrabold text-slate-900">${s.name}</span>
+                                ${isBest
+                                    ? '<span class="bg-emerald-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">최저가 1위</span>'
+                                    : `<span class="text-[11px] font-bold text-slate-400">+${formatKRW(diff)}</span>`
+                                }
+                            </div>
+                            <div class="text-[11px] text-slate-500 font-medium">${model.airline} · ${model.stops}</div>
+                            <div class="pt-1">
+                                <span class="text-[11px] text-slate-400 block">전체 일행 합산 총액</span>
+                                <span class="text-xl font-black text-slate-900 tracking-tight">${formatKRW(s.breakdown.grandTotal)}</span>
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">성인 1인: <strong>${formatKRW(s.adultBase)}</strong></span>
+                            <a href="${s.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-sky-600 hover:text-sky-700 underline">
+                                조회 ↗
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const activeSite = computedSites.find(s => s.id === searchState.selectedSiteId) || computedSites[0];
+            const bd = activeSite.breakdown;
+            document.getElementById('flightDetailSiteTag').textContent = activeSite.name;
+            document.getElementById('flightDetailTitle').textContent = `${model.orig.city}(${model.orig.code}) ${arrow} ${model.dest.city}(${model.dest.code}) 연령별 운임 명세`;
+            document.getElementById('flightDetailPriceBadge').textContent = formatKRW(bd.grandTotal);
+            document.getElementById('flightDetailBookBtn').href = activeSite.url;
+
+            const fareLines = [
+                `<div class="flex justify-between"><span>성인 (${searchState.adult}명 × ${formatKRW(bd.adultBaseForSite)})</span><strong>${formatKRW(bd.adultTotalFare)}</strong></div>`
+            ];
+            if (searchState.child > 0) {
+                fareLines.push(`<div class="flex justify-between text-emerald-300"><span>소아 75% (${searchState.child}명 × ${formatKRW(bd.childUnitFare)})</span><strong>${formatKRW(bd.childTotalFare)}</strong></div>`);
+            }
+            if (searchState.infant > 0) {
+                fareLines.push(`<div class="flex justify-between text-amber-300"><span>유아 10% (${searchState.infant}명 × ${formatKRW(bd.infantUnitFare)})</span><strong>${formatKRW(bd.infantTotalFare)}</strong></div>`);
+            }
+            fareLines.push(`<div class="flex justify-between text-sky-300 pt-1 border-t border-slate-700"><span>위탁 수하물 20kg (${searchState.includeBaggage ? `${searchState.adult + searchState.child}석 적용` : '미포함'})</span><strong>${formatKRW(bd.totalBaggageFee)}</strong></div>`);
+
+            document.getElementById('flightDetailLegs').innerHTML = `
+                <div class="bg-slate-800/90 rounded-xl p-3.5 border border-slate-700 space-y-1.5">
+                    <div class="text-slate-400 font-bold mb-1">✈️ 운항 및 경유 정보</div>
+                    <div class="flex justify-between"><span>출발 → 도착</span><strong>${model.orig.code} ${arrow} ${model.dest.code} (${isRound ? '왕복' : '편도'})</strong></div>
+                    <div class="flex justify-between"><span>일정</span><strong>${dateSummary}</strong></div>
+                    <div class="flex justify-between"><span>주요 항공사 / 경유</span><strong>${model.airline} (${model.stops})</strong></div>
+                </div>
+                <div class="bg-slate-800/90 rounded-xl p-3.5 border border-slate-700 space-y-1.5">
+                    <div class="text-slate-400 font-bold mb-1">💳 연령별 요금 상세 계산</div>
+                    ${fareLines.join('')}
+                </div>
+            `;
+
+            const linksEl = document.getElementById('providerLinks');
+            if (linksEl) {
+                linksEl.innerHTML = computedSites.map(s => `
+                    <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 transition">
+                        <div>
+                            <span class="text-xs font-extrabold text-slate-900 block">${s.name}</span>
+                            <span class="text-[11px] text-slate-500">${s.badge}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-black text-sky-700 block">${formatKRW(s.breakdown.grandTotal)}</span>
+                            <span class="text-[10px] text-slate-400">실시간 확인 ↗</span>
+                        </div>
+                    </a>
+                `).join('');
+            }
+
+            renderChartLegend();
+            renderPriceTrendChart();
+            updatePointDetailPanel(trendPoints.length - 1, 'skyscanner');
+        }
+
+        function toggleSiteLine(siteId) {
+            visibleSites[siteId] = !visibleSites[siteId];
+            renderChartLegend();
+            renderPriceTrendChart();
+        }
+
+        function renderChartLegend() {
+            const el = document.getElementById('chartLegend');
+            if (!el) return;
+            el.innerHTML = siteMeta.map(s => {
+                const active = visibleSites[s.id];
+                return `
+                    <button type="button" onclick="toggleSiteLine('${s.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                        active ? 'bg-white border-slate-300 text-slate-800 shadow-xs' : 'bg-slate-100 border-slate-200 text-slate-400 opacity-60'
+                    }">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
+                        <span>${s.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function updatePointDetailPanel(idx, siteId) {
+            const pt = trendPoints[idx] || trendPoints[trendPoints.length - 1];
+            if (!pt) return;
+            const meta = siteMeta.find(s => s.id === siteId) || siteMeta[0];
+            const fav = favoriteRoutes.find(f => f.id === activeFavoriteId) || favoriteRoutes[0];
+            const adultBase = Number(pt[meta.id] || fav?.defaultPrice || 638500);
+            const bagFee = searchState.includeBaggage ? Number(fav?.bagFee || 65000) : 0;
+            const breakdown = calculateFareBreakdown(adultBase, bagFee);
+
+            document.getElementById('detailSiteBadge').textContent = meta.name;
+            document.getElementById('detailSiteBadge').style.backgroundColor = meta.color;
+            document.getElementById('detailTimeText').textContent = `측정 시각: ${pt.time}`;
+            document.getElementById('detailStopoverText').textContent = fav?.label || '';
+            document.getElementById('detailHeadline').textContent = `${meta.name} 기준 ${pt.time} 수집 운임 (${getPaxSummaryText()})`;
+            document.getElementById('detailBasePrice').textContent = formatKRW(adultBase);
+            document.getElementById('detailTotalLabel').textContent = `전체 합계 (${searchState.includeBaggage ? '수하물 포함' : '수하물 제외'})`;
+            document.getElementById('detailFinalPrice').textContent = formatKRW(breakdown.grandTotal);
+        }
+
+        function renderPriceTrendChart() {
+            const canvas = document.getElementById('priceTrendCanvas');
+            if (!canvas || !trendPoints.length) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = Math.max(300, rect.width - 16);
+            const height = Math.max(220, rect.height - 16);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            const fav = favoriteRoutes.find(f => f.id === activeFavoriteId) || favoriteRoutes[0];
+            const bagFee = searchState.includeBaggage ? Number(fav?.bagFee || 65000) : 0;
+
+            const activeMeta = siteMeta.filter(s => visibleSites[s.id]);
+            if (!activeMeta.length) return;
+
+            let allVals = [];
+            trendPoints.forEach(pt => {
+                activeMeta.forEach(s => {
+                    const tot = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
+                    allVals.push(tot);
+                });
+            });
+
+            const minVal = Math.min(...allVals);
+            const maxVal = Math.max(...allVals);
+            const padRange = Math.max(15000, (maxVal - minVal) * 0.25);
+            const yMin = Math.floor((minVal - padRange) / 1000) * 1000;
+            const yMax = Math.ceil((maxVal + padRange) / 1000) * 1000;
+
+            const padLeft = 64;
+            const padRight = 20;
+            const padTop = 20;
+            const padBottom = 34;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            ctx.font = '11px Inter, Noto Sans KR, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            const steps = 4;
+            for (let i = 0; i <= steps; i++) {
+                const ratio = i / steps;
+                const y = padTop + plotH * (1 - ratio);
+                const val = yMin + (yMax - yMin) * ratio;
+
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(width - padRight, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.fillText(`${Math.round(val / 10000)}만`, padLeft - 8, y);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            trendPoints.forEach((pt, i) => {
+                const x = padLeft + (trendPoints.length === 1 ? plotW / 2 : (plotW * i) / (trendPoints.length - 1));
+                ctx.fillStyle = '#64748b';
+                ctx.fillText(pt.time, x, height - padBottom + 10);
+            });
+
+            chartPoints = [];
+            activeMeta.forEach(s => {
+                ctx.strokeStyle = s.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+
+                trendPoints.forEach((pt, i) => {
+                    const val = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
+                    const x = padLeft + (trendPoints.length === 1 ? plotW / 2 : (plotW * i) / (trendPoints.length - 1));
+                    const y = padTop + plotH * (1 - (val - yMin) / Math.max(1, yMax - yMin));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+
+                    chartPoints.push({ x, y, idx: i, siteId: s.id });
+                });
+                ctx.stroke();
+
+                trendPoints.forEach((pt, i) => {
+                    const val = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
+                    const x = padLeft + (trendPoints.length === 1 ? plotW / 2 : (plotW * i) / (trendPoints.length - 1));
+                    const y = padTop + plotH * (1 - (val - yMin) / Math.max(1, yMax - yMin));
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = s.color;
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                });
+            });
+
+            canvas.onclick = function (evt) {
+                const b = canvas.getBoundingClientRect();
+                const cx = evt.clientX - b.left;
+                const cy = evt.clientY - b.top;
+                let closest = null;
+                let minDist = 28;
+                chartPoints.forEach(p => {
+                    const d = Math.hypot(p.x - cx, p.y - cy);
+                    if (d < minDist) {
+                        minDist = d;
+                        closest = p;
+                    }
+                });
+                if (closest) {
+                    updatePointDetailPanel(closest.idx, closest.siteId);
+                }
+            };
+        }
+
+        function saveLogsToStorage() {
+            try {
+                localStorage.setItem('global_flight_logs_v1', JSON.stringify(priceLogs));
+            } catch (e) {}
+        }
+
+        function renderPriceLogs() {
+            const tbody = document.getElementById('priceLogTableBody');
+            if (!tbody) return;
+            if (!priceLogs.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">기록된 가격 로그가 없습니다.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = priceLogs.map((item, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${item.date}</td>
+                    <td class="py-2.5 px-3 font-semibold text-slate-800">${item.route}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${item.site}</td>
+                    <td class="py-2.5 px-3 text-right font-extrabold text-sky-700 whitespace-nowrap">${formatKRW(item.price)}</td>
+                    <td class="py-2.5 px-2 text-center">
+                        <button type="button" onclick="deletePriceLog(${idx})" class="text-slate-400 hover:text-rose-500 font-bold px-1.5">✕</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function addPriceLog() {
+            const route = document.getElementById('logRouteInput').value.trim() || 'ICN↔UIH';
+            const site = document.getElementById('logSiteInput').value.trim() || '직접 조회';
+            const price = Number(document.getElementById('logPriceInput').value);
+            if (!price || price <= 0) {
+                showToast('총 결제액을 숫자로 입력해 주세요.', 'amber');
+                return;
+            }
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            priceLogs.unshift({ date: dateStr, route, site, price });
+            saveLogsToStorage();
+            renderPriceLogs();
+            document.getElementById('logPriceInput').value = '';
+            showToast('새로운 가격 기록이 저장되었습니다.', 'emerald');
+        }
+
+        function deletePriceLog(idx) {
+            priceLogs.splice(idx, 1);
+            saveLogsToStorage();
+            renderPriceLogs();
+        }
+
+        function resetLogs() {
+            priceLogs = [...defaultLogs];
+            saveLogsToStorage();
+            renderPriceLogs();
+            showToast('가격 추적 로그가 초기화되었습니다.', 'sky');
+        }
+
+        function openAdminGate() {
+            document.getElementById('adminPinInput').value = '';
+            document.getElementById('adminPinError').classList.add('hidden');
+            document.getElementById('adminAuthStep').classList.remove('hidden');
+            document.getElementById('adminConfigStep').classList.add('hidden');
+            document.getElementById('adminModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('adminPinInput').focus(), 50);
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const pin = document.getElementById('adminPinInput').value.trim();
+            if (pin === '1206') {
+                document.getElementById('adminPinError').classList.add('hidden');
+                document.getElementById('adminAuthStep').classList.add('hidden');
+                document.getElementById('adminConfigStep').classList.remove('hidden');
+                document.getElementById('geminiApiKeyInput').value = localStorage.getItem('gemini_user_api_key') || '';
+            } else {
+                document.getElementById('adminPinError').classList.remove('hidden');
+            }
+        }
+
+        function applyBackendDataForCurrentRoute() {
+            if (backendData && backendData.favoritesData) {
+                Object.values(backendData.favoritesData).forEach(item => {
+                    if (item.meta && !favoriteRoutes.some(f => f.id === item.meta.id)) {
+                        favoriteRoutes.push(item.meta);
+                    }
+                });
+                saveFavoritesToStorage();
+                renderFavoriteTabs();
+                selectFavoriteForChart(activeFavoriteId, false);
+            }
+        }
+
+        async function loadBackendData() {
+            try {
+                const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (!json || !json.favoritesData) return;
+
+                backendData = json;
+                if (json.updatedAt) {
+                    document.getElementById('overviewTimestamp').textContent = json.updatedAt;
+                }
+                const badge = document.getElementById('backendSyncBadge');
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>즐겨찾기 백엔드 동기화됨`;
+                }
+
+                if (Array.isArray(json.logs) && json.logs.length > 0) {
+                    const existingKeys = new Set(priceLogs.map(l => `${l.date}_${l.route}_${l.price}`));
+                    const merged = [...priceLogs];
+                    json.logs.forEach(item => {
+                        const k = `${item.date}_${item.route}_${item.price}`;
+                        if (!existingKeys.has(k)) {
+                            merged.push(item);
+                        }
+                    });
+                    merged.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                    priceLogs = merged.slice(0, 60);
+                    renderPriceLogs();
+                }
+
+                applyBackendDataForCurrentRoute();
+            } catch (e) {}
+        }
+
+        function saveAdminApiKey() {
+            const key = document.getElementById('geminiApiKeyInput').value.trim();
+            if (!key) {
+                showToast('API 키를 입력해 주세요.', 'amber');
+                return;
+            }
+            localStorage.setItem('gemini_user_api_key', key);
+            updateApiKeyStatus();
+            closeAdminModal();
+            showToast('관리자 API 키가 안전하게 저장되었습니다.', 'emerald');
+        }
+
+        function clearAdminApiKey() {
+            localStorage.removeItem('gemini_user_api_key');
+            document.getElementById('geminiApiKeyInput').value = '';
+            updateApiKeyStatus();
+            showToast('저장된 API 키가 삭제되었습니다.', 'sky');
+        }
+
+        function updateApiKeyStatus() {
+            const savedKey = localStorage.getItem('gemini_user_api_key') || '';
+            const statusText = document.getElementById('apiKeyStatusText');
+            const lockIcon = document.getElementById('adminLockIcon');
+            const mobileLockIcon = document.getElementById('adminLockIconMobile');
+            if (savedKey) {
+                if (statusText) statusText.textContent = '관리자 (키 연결됨)';
+                if (lockIcon) lockIcon.textContent = '🔓';
+                if (mobileLockIcon) mobileLockIcon.textContent = '🔓';
+            } else {
+                if (statusText) statusText.textContent = '관리자 설정';
+                if (lockIcon) lockIcon.textContent = '🔒';
+                if (mobileLockIcon) mobileLockIcon.textContent = '🔒';
+            }
+        }
+
+        function showToast(msg, tone = 'sky') {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastMessage');
+            box.className = `rounded-xl p-3.5 sm:p-4 border text-xs sm:text-sm flex items-start justify-between gap-3 transition-all ${
+                tone === 'emerald' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' :
+                tone === 'amber' ? 'bg-amber-50 border-amber-200 text-amber-900' :
+                'bg-sky-50 border-sky-200 text-sky-900'
+            }`;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideToast() {
+            document.getElementById('toastBox').classList.add('hidden');
+        }
+
+        async function runLiveFlightSearch() {
+            const apiKey = localStorage.getItem('gemini_user_api_key') || '';
+            const btn = document.getElementById('liveSearchBtn');
+            const btnText = document.getElementById('searchBtnText');
+            const icon = document.getElementById('searchIcon');
+            const mBtn = document.getElementById('mobileLiveSearchBtn');
+            const mBtnText = document.getElementById('mobileSearchBtnText');
+            const mIcon = document.getElementById('mobileSearchIcon');
+            const resultSection = document.getElementById('liveResultSection');
+            const resultContent = document.getElementById('liveResultContent');
+
+            const model = getRoutePricingModel();
+            const isRound = searchState.tripType === 'round';
+            const arrow = isRound ? '↔' : '→';
+
+            if (!apiKey) {
+                showToast(`선택한 [${model.orig.city} ${arrow} ${model.dest.city}] 조건으로 요금표와 예매 링크가 갱신되었습니다. 실제 웹 검색까지 실행하려면 [관리자(1206)]에서 API 키를 등록해 주세요.`, 'amber');
+                renderAll();
+                return;
+            }
+
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-75'); }
+            if (icon) icon.classList.add('animate-spin');
+            if (btnText) btnText.textContent = '실시간 최저가 검색 중...';
+            if (mBtn) { mBtn.disabled = true; mBtn.classList.add('opacity-75'); }
+            if (mIcon) mIcon.classList.add('animate-spin');
+            if (mBtnText) mBtnText.textContent = '최저가 검색 중...';
+
+            try {
+                const tripDesc = isRound
+                    ? `${searchState.depDate} 출발, ${searchState.retDate} 귀국 왕복`
+                    : `${searchState.depDate} 출발 편도`;
+                const prompt = `${model.orig.city}(${model.orig.code}) 출발, ${model.dest.city}(${model.dest.code}) 도착, ${tripDesc} 항공권의 성인 1인 기준 최신 최저가 운임을 Google 검색으로 조사하여 요약해 주세요. 스카이스캐너, 구글 플라이트, 네이버 항공권, 트립닷컴 기준 최저가 금액(원화)과 경유 횟수, 추천 항공사를 알려주세요. 답변 마지막 줄에는 반드시 JSON 형식으로 {"skyscanner": 숫자, "google": 숫자, "naver": 숫자, "trip": 숫자} 를 포함해 주세요.`;
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        tools: [{ google_search: {} }]
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error?.message || 'API 호출 오류');
+
+                const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '검색 결과를 가져왔습니다.';
+                const jsonMatch = reply.match(/\{[\s\S]*?"skyscanner"[\s\S]*?\}/);
+                if (jsonMatch) {
+                    try {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        if (parsed.skyscanner > 30000) {
+                            searchState.liveOverrides = {
+                                skyscanner: Number(parsed.skyscanner),
+                                google: Number(parsed.google || parsed.skyscanner + 1200),
+                                naver: Number(parsed.naver || parsed.skyscanner + 2700),
+                                trip: Number(parsed.trip || parsed.skyscanner + 19500)
+                            };
+                        }
+                    } catch (e) {}
+                }
+
+                const now = new Date();
+                const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                const shortTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+                document.getElementById('overviewTimestamp').textContent = timeStr;
+                document.getElementById('liveTimestamp').textContent = `업데이트: ${timeStr}`;
+                resultContent.innerHTML = reply.replace(/\{[\s\S]*?"skyscanner"[\s\S]*?\}/g, '').trim().replace(/\n/g, '<br>');
+                resultSection.classList.remove('hidden');
+
+                const skyAdultBase = searchState.liveOverrides?.skyscanner || model.adultBaseFare;
+                trendPoints.push({
+                    time: shortTime,
+                    skyscanner: skyAdultBase,
+                    google: searchState.liveOverrides?.google || (skyAdultBase + 1200),
+                    naver: searchState.liveOverrides?.naver || (skyAdultBase + 2700),
+                    trip: searchState.liveOverrides?.trip || (skyAdultBase + 19500)
+                });
+                renderAll();
+
+                const bestBreakdown = calculateFareBreakdown(skyAdultBase, model.unitBagFee);
+                priceLogs.unshift({
+                    date: timeStr,
+                    route: `${model.orig.code}${arrow}${model.dest.code} · ${isRound ? '왕복' : '편도'} (${getPaxSummaryText()})`,
+                    site: `[실시간 AI] 스카이스캐너 (${searchState.includeBaggage ? '20kg 포함' : '기내 7kg'})`,
+                    price: bestBreakdown.grandTotal
+                });
+                saveLogsToStorage();
+                renderPriceLogs();
+
+                showToast('실시간 검색이 완료되어 사이트별 비교표와 하단 추적 로그에 저장되었습니다.', 'emerald');
+            } catch (err) {
+                showToast(`검색 중 오류가 발생했습니다: ${err.message}`, 'amber');
+            } finally {
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-75'); }
+                if (icon) icon.classList.remove('animate-spin');
+                if (btnText) btnText.textContent = '실시간 가격 업데이트 검색';
+                if (mBtn) { mBtn.disabled = false; mBtn.classList.remove('opacity-75'); }
+                if (mIcon) mIcon.classList.remove('animate-spin');
+                if (mBtnText) mBtnText.textContent = '실시간 가격 업데이트';
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            renderPriceTrendChart();
+        });
+
+        window.onload = function () {
+            initAirportDropdowns();
+            updateApiKeyStatus();
+            renderFavoriteTabs();
+            updateFavoriteButtonState();
+            selectFavoriteForChart(activeFavoriteId, false);
+            renderPriceLogs();
+            loadBackendData();
+        };
+    </script>
+</body>
+</html>

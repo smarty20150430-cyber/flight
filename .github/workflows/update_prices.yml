@@ -1,0 +1,35 @@
+name: Update Flight Prices Every 4 Hours
+
+on:
+  schedule:
+    # 4시간마다 자동 실행 (UTC 0, 4, 8, 12, 16, 20시 -> 한국시간 09, 13, 17, 21, 01, 05시)
+    - cron: '0 */4 * * *'
+  workflow_dispatch: # GitHub Actions 탭에서 수동 즉시 실행 가능
+
+permissions:
+  contents: write
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch latest flight prices
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: python fetch_prices.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update flight prices [skip ci]" && git push)
