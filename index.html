@@ -691,11 +691,13 @@
 
             if (backendData && backendData.favoritesData && backendData.favoritesData[fav.id]) {
                 const fData = backendData.favoritesData[fav.id];
-                if (fData.latest) {
+                // v:2 = 구글 플라이트 실제 조회 기록. 예전 추정치 형식은 쓰지 않음
+                if (fData.latest && fData.latest.v === 2) {
                     searchState.liveOverrides = { ...fData.latest };
                 }
-                if (Array.isArray(fData.history) && fData.history.length > 0) {
-                    trendPoints = fData.history.map(pt => ({ ...pt }));
+                const realHistory = Array.isArray(fData.history) ? fData.history.filter(pt => pt.v === 2) : [];
+                if (realHistory.length > 0) {
+                    trendPoints = realHistory.map(pt => ({ ...pt }));
                 } else {
                     rebuildTrendSeries(fav.defaultPrice);
                 }

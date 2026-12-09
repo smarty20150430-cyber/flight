@@ -267,6 +267,12 @@ def main():
 
         if not prices:
             print(f"[{fid}] 실시간 조회 실패 - 이번 회차는 기록하지 않음")
+            old = data["favoritesData"].get(fid)
+            if old:
+                old["meta"] = fav
+                old["history"] = [h for h in old.get("history", []) if h.get("v") == 2]
+                if (old.get("latest") or {}).get("v") != 2:
+                    old["latest"] = old["history"][-1] if old["history"] else None
             continue
 
         entry = {"time": time_label, "v": 2, "names": prices.get("names", {})}

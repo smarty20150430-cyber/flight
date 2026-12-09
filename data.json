@@ -13,85 +13,8 @@
         "defaultPrice": 638500,
         "bagFee": 75600
       },
-      "latest": {
-        "time": "12/09 22:47",
-        "skyscanner": 675128,
-        "google": 676328,
-        "naver": 677828,
-        "trip": 694628
-      },
-      "history": [
-        {
-          "time": "12/09 21:57",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 21:59",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:00",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:05",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:19",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:21",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:23",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:35",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:39",
-          "skyscanner": 638500,
-          "google": 639700,
-          "naver": 641200,
-          "trip": 658000
-        },
-        {
-          "time": "12/09 22:47",
-          "skyscanner": 675128,
-          "google": 676328,
-          "naver": 677828,
-          "trip": 694628
-        }
-      ]
+      "latest": null,
+      "history": []
     },
     "ICN-DAD_2027-01-25_2027-01-28_round": {
       "meta": {
