@@ -1,0 +1,77 @@
+{
+  "updatedAt": "2026-12-09 21:57",
+  "favoritesData": {
+    "ICN-UIH_2027-01-25_2027-01-28_round": {
+      "meta": {
+        "id": "ICN-UIH_2027-01-25_2027-01-28_round",
+        "label": "인천(ICN)↔꾸이년(UIH) · 1/25~1/28",
+        "origin": "ICN",
+        "dest": "UIH",
+        "tripType": "round",
+        "depDate": "2027-01-25",
+        "retDate": "2027-01-28",
+        "defaultPrice": 638500,
+        "bagFee": 75600
+      },
+      "latest": {
+        "time": "12/09 21:57",
+        "skyscanner": 638500,
+        "google": 639700,
+        "naver": 641200,
+        "trip": 658000
+      },
+      "history": [
+        {
+          "time": "12/09 21:57",
+          "skyscanner": 638500,
+          "google": 639700,
+          "naver": 641200,
+          "trip": 658000
+        }
+      ]
+    },
+    "ICN-DAD_2027-01-25_2027-01-28_round": {
+      "meta": {
+        "id": "ICN-DAD_2027-01-25_2027-01-28_round",
+        "label": "인천(ICN)↔다낭(DAD) · 1/25~1/28",
+        "origin": "ICN",
+        "dest": "DAD",
+        "tripType": "round",
+        "depDate": "2027-01-25",
+        "retDate": "2027-01-28",
+        "defaultPrice": 389000,
+        "bagFee": 65000
+      },
+      "latest": {
+        "time": "12/09 21:57",
+        "skyscanner": 389000,
+        "google": 390200,
+        "naver": 391700,
+        "trip": 408500
+      },
+      "history": [
+        {
+          "time": "12/09 21:57",
+          "skyscanner": 389000,
+          "google": 390200,
+          "naver": 391700,
+          "trip": 408500
+        }
+      ]
+    }
+  },
+  "logs": [
+    {
+      "date": "2026-12-09 21:57",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[즐겨찾기 자동수집] 스카이스캐너",
+      "price": 454000
+    },
+    {
+      "date": "2026-12-09 21:57",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[즐겨찾기 자동수집] 스카이스캐너",
+      "price": 714100
+    }
+  ]
+}
