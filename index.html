@@ -261,10 +261,10 @@
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">⭐ 즐겨찾기 전용 추적</span>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-800">약 4시간 간격 사이트별 가격 변동 추이</h2>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">하루 1회 판매처별 가격 변동 추이</h2>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">
-                        등록된 즐겨찾기 일정에 대해서만 4시간마다 백엔드에서 자동 수집됩니다. 아래 탭에서 추적할 즐겨찾기 일정을 선택하세요.
+                        등록된 즐겨찾기 일정에 대해서만 매일 1회 구글 플라이트에서 실제 가격을 자동 수집합니다. 아래 탭에서 추적할 즐겨찾기 일정을 선택하세요.
                     </p>
                 </div>
                 <div class="flex items-center gap-2 self-start md:self-auto">
@@ -393,7 +393,7 @@
         </a>
         <a href="#section-chart" class="flex flex-col items-center justify-center text-[11px] font-bold text-slate-600 active:text-sky-600 px-2 py-1">
             <span class="text-base leading-none mb-0.5">📈</span>
-            <span>4시간추이</span>
+            <span>가격추이</span>
         </a>
         <button type="button" id="mobileLiveSearchBtn" onclick="runLiveFlightSearch()" class="flex-1 flex items-center justify-center gap-1.5 bg-sky-500 active:bg-sky-600 text-white font-bold text-xs py-3 px-3 rounded-xl shadow-md shadow-sky-500/25">
             <svg id="mobileSearchIcon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -471,7 +471,7 @@
                 <button type="button" onclick="closeFavoritesExportModal()" class="text-slate-400 hover:text-slate-600 font-bold p-1">✕</button>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-                GitHub Actions 로봇이 4시간마다 <strong>아래 즐겨찾기 목록만</strong> 수집하도록 하려면, 아래 JSON 내용을 복사해 GitHub 저장소의 <strong><code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">favorites.json</code></strong> 파일에 붙여넣어 주세요.
+                GitHub Actions 로봇이 매일 <strong>아래 즐겨찾기 목록만</strong> 수집하도록 하려면, 아래 JSON 내용을 복사해 GitHub 저장소의 <strong><code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">favorites.json</code></strong> 파일에 붙여넣어 주세요.
             </p>
             <textarea id="favoritesJsonOutput" readonly rows="9" class="w-full bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl p-3.5 outline-none"></textarea>
             <div class="flex justify-end gap-2">
@@ -506,10 +506,10 @@
         const INFANT_FARE_RATIO = 0.10;
 
         const siteMeta = [
-            { id: 'skyscanner', name: '스카이스캐너', color: '#0284c7', badge: '최저가 강점', spread: 0 },
-            { id: 'google', name: '구글 플라이트', color: '#10b981', badge: '공식 운임 기준', spread: 1200 },
-            { id: 'naver', name: '네이버 항공권', color: '#16a34a', badge: '카드 할인 혜택', spread: 2700 },
-            { id: 'trip', name: '트립닷컴', color: '#f97316', badge: '간편 결제', spread: 19500 }
+            { id: 'google', name: '구글 플라이트 최저가', color: '#0284c7', badge: '전체 항공편 중 최저가', spread: 0 },
+            { id: 'trip', name: '트립닷컴', color: '#f97316', badge: '구글에 나온 트립닷컴 판매가', spread: 15000 },
+            { id: 'airline', name: '항공사 직접', color: '#10b981', badge: '항공사 공식 홈페이지 판매가', spread: 5000 },
+            { id: 'agency', name: '기타 여행사', color: '#8b5cf6', badge: '그 밖의 여행사 중 최저가', spread: 10000 }
         ];
 
         let searchState = {
@@ -522,7 +522,7 @@
             child: 0,
             infant: 0,
             includeBaggage: true,
-            selectedSiteId: 'skyscanner',
+            selectedSiteId: 'google',
             liveOverrides: null
         };
 
@@ -561,7 +561,7 @@
 
         let activeFavoriteId = favoriteRoutes[0]?.id || '';
         let backendData = null;
-        let visibleSites = { skyscanner: true, google: true, naver: true, trip: true };
+        let visibleSites = { google: true, trip: true, airline: true, agency: true };
         let chartPoints = [];
         let trendPoints = [];
 
@@ -825,7 +825,9 @@
                 skyscanner: skyUrl,
                 google: googleUrl,
                 naver: naverUrl,
-                trip: tripUrl
+                trip: tripUrl,
+                airline: googleUrl,
+                agency: googleUrl
             };
         }
 
@@ -836,13 +838,14 @@
             const offsets = [9500, 6200, 4100, 2800, 1400, 0];
 
             trendPoints = timeSlots.map((slot, i) => {
-                const sky = base + offsets[i];
+                const g = base + offsets[i];
                 return {
                     time: slot,
-                    skyscanner: sky,
-                    google: sky + 1200,
-                    naver: sky + 2700,
-                    trip: sky + 19500
+                    estimate: true,
+                    google: g,
+                    trip: g + 15000,
+                    airline: g + 5000,
+                    agency: g + 10000
                 };
             });
         }
@@ -951,21 +954,44 @@
                 logRouteInput.value = `${model.orig.code}${arrow}${model.dest.code} (${isRound ? '왕복' : '편도'})`;
             }
 
+            const live = searchState.liveOverrides;
             const computedSites = siteMeta.map(s => {
-                const adultBase = searchState.liveOverrides?.[s.id] || (model.adultBaseFare + s.spread);
-                const breakdown = calculateFareBreakdown(adultBase, model.unitBagFee);
+                let adultBase = null;
+                if (live) {
+                    adultBase = Number(live[s.id]) || null;
+                } else {
+                    adultBase = model.adultBaseFare + s.spread;
+                }
+                const breakdown = adultBase ? calculateFareBreakdown(adultBase, model.unitBagFee) : null;
                 return {
                     ...s,
                     adultBase,
                     breakdown,
+                    available: !!adultBase,
+                    estimate: !live,
+                    sellerName: live?.names?.[s.id] || '',
                     url: urls[s.id]
                 };
             });
 
-            const minTotal = Math.min(...computedSites.map(s => s.breakdown.grandTotal));
+            const availableSites = computedSites.filter(s => s.available);
+            const minTotal = availableSites.length ? Math.min(...availableSites.map(s => s.breakdown.grandTotal)) : 0;
 
             const grid = document.getElementById('siteOverviewGrid');
             grid.innerHTML = computedSites.map(s => {
+                if (!s.available) {
+                    return `
+                    <div class="rounded-2xl p-4 border-2 border-dashed border-slate-200 bg-slate-50/80 flex flex-col justify-between gap-3">
+                        <div class="space-y-2">
+                            <span class="text-sm font-extrabold text-slate-500">${s.name}</span>
+                            <div class="text-[11px] text-slate-400">${s.badge}</div>
+                            <div class="pt-1 text-sm font-bold text-slate-400">이번 조회에서 판매 정보 없음</div>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 flex justify-end text-xs">
+                            <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-600 underline">구글에서 확인 ↗</a>
+                        </div>
+                    </div>`;
+                }
                 const isBest = s.breakdown.grandTotal === minTotal;
                 const isSelected = s.id === searchState.selectedSiteId;
                 const diff = s.breakdown.grandTotal - minTotal;
@@ -984,7 +1010,7 @@
                                     : `<span class="text-[11px] font-bold text-slate-400">+${formatKRW(diff)}</span>`
                                 }
                             </div>
-                            <div class="text-[11px] text-slate-500 font-medium">${model.airline} · ${model.stops}</div>
+                            <div class="text-[11px] text-slate-500 font-medium">${s.sellerName ? `판매처: ${s.sellerName}` : s.badge}${s.estimate ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold">추정치</span>' : ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">실제 조회</span>'}</div>
                             <div class="pt-1">
                                 <span class="text-[11px] text-slate-400 block">전체 일행 합산 총액</span>
                                 <span class="text-xl font-black text-slate-900 tracking-tight">${formatKRW(s.breakdown.grandTotal)}</span>
@@ -1000,8 +1026,8 @@
                 `;
             }).join('');
 
-            const activeSite = computedSites.find(s => s.id === searchState.selectedSiteId) || computedSites[0];
-            const bd = activeSite.breakdown;
+            const activeSite = computedSites.find(s => s.id === searchState.selectedSiteId && s.available) || availableSites[0] || computedSites[0];
+            const bd = activeSite.breakdown || calculateFareBreakdown(model.adultBaseFare, model.unitBagFee);
             document.getElementById('flightDetailSiteTag').textContent = activeSite.name;
             document.getElementById('flightDetailTitle').textContent = `${model.orig.city}(${model.orig.code}) ${arrow} ${model.dest.city}(${model.dest.code}) 연령별 운임 명세`;
             document.getElementById('flightDetailPriceBadge').textContent = formatKRW(bd.grandTotal);
@@ -1033,15 +1059,25 @@
 
             const linksEl = document.getElementById('providerLinks');
             if (linksEl) {
-                linksEl.innerHTML = computedSites.map(s => `
-                    <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 transition">
+                const priceOf = id => {
+                    const site = computedSites.find(c => c.id === id && c.available && !c.estimate);
+                    return site ? formatKRW(site.breakdown.grandTotal) : '';
+                };
+                const linkMeta = [
+                    { id: 'google', name: '구글 플라이트', note: '자동 수집 대상', price: priceOf('google') },
+                    { id: 'skyscanner', name: '스카이스캐너', note: '직접 확인용 링크', price: '' },
+                    { id: 'naver', name: '네이버 항공권', note: '직접 확인용 링크', price: '' },
+                    { id: 'trip', name: '트립닷컴', note: '구글에 나온 판매가 자동 수집', price: priceOf('trip') }
+                ];
+                linksEl.innerHTML = linkMeta.map(l => `
+                    <a href="${urls[l.id]}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 transition">
                         <div>
-                            <span class="text-xs font-extrabold text-slate-900 block">${s.name}</span>
-                            <span class="text-[11px] text-slate-500">${s.badge}</span>
+                            <span class="text-xs font-extrabold text-slate-900 block">${l.name}</span>
+                            <span class="text-[11px] text-slate-500">${l.note}</span>
                         </div>
                         <div class="text-right">
-                            <span class="text-xs font-black text-sky-700 block">${formatKRW(s.breakdown.grandTotal)}</span>
-                            <span class="text-[10px] text-slate-400">실시간 확인 ↗</span>
+                            <span class="text-xs font-black text-sky-700 block">${l.price || '사이트에서 확인'}</span>
+                            <span class="text-[10px] text-slate-400">열기 ↗</span>
                         </div>
                     </a>
                 `).join('');
@@ -1049,7 +1085,7 @@
 
             renderChartLegend();
             renderPriceTrendChart();
-            updatePointDetailPanel(trendPoints.length - 1, 'skyscanner');
+            updatePointDetailPanel(trendPoints.length - 1, 'google');
         }
 
         function toggleSiteLine(siteId) {
@@ -1079,7 +1115,16 @@
             if (!pt) return;
             const meta = siteMeta.find(s => s.id === siteId) || siteMeta[0];
             const fav = favoriteRoutes.find(f => f.id === activeFavoriteId) || favoriteRoutes[0];
-            const adultBase = Number(pt[meta.id] || fav?.defaultPrice || 638500);
+            if (!pt[meta.id]) {
+                document.getElementById('detailSiteBadge').textContent = meta.name;
+                document.getElementById('detailSiteBadge').style.backgroundColor = meta.color;
+                document.getElementById('detailTimeText').textContent = `측정 시각: ${pt.time}`;
+                document.getElementById('detailHeadline').textContent = `${meta.name}: 이 시각에는 판매 정보가 없었습니다.`;
+                document.getElementById('detailBasePrice').textContent = '-';
+                document.getElementById('detailFinalPrice').textContent = '-';
+                return;
+            }
+            const adultBase = Number(pt[meta.id]);
             const bagFee = searchState.includeBaggage ? Number(fav?.bagFee || 65000) : 0;
             const breakdown = calculateFareBreakdown(adultBase, bagFee);
 
@@ -1087,7 +1132,7 @@
             document.getElementById('detailSiteBadge').style.backgroundColor = meta.color;
             document.getElementById('detailTimeText').textContent = `측정 시각: ${pt.time}`;
             document.getElementById('detailStopoverText').textContent = fav?.label || '';
-            document.getElementById('detailHeadline').textContent = `${meta.name} 기준 ${pt.time} 수집 운임 (${getPaxSummaryText()})`;
+            document.getElementById('detailHeadline').textContent = `${meta.name}${pt.names?.[meta.id] ? ` (${pt.names[meta.id]})` : ''} 기준 ${pt.time} ${pt.estimate ? '추정' : '수집'} 운임 (${getPaxSummaryText()})`;
             document.getElementById('detailBasePrice').textContent = formatKRW(adultBase);
             document.getElementById('detailTotalLabel').textContent = `전체 합계 (${searchState.includeBaggage ? '수하물 포함' : '수하물 제외'})`;
             document.getElementById('detailFinalPrice').textContent = formatKRW(breakdown.grandTotal);
@@ -1119,11 +1164,12 @@
             let allVals = [];
             trendPoints.forEach(pt => {
                 activeMeta.forEach(s => {
-                    const tot = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
-                    allVals.push(tot);
+                    if (!pt[s.id]) return;
+                    allVals.push(calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal);
                 });
             });
 
+            if (!allVals.length) return;
             const minVal = Math.min(...allVals);
             const maxVal = Math.max(...allVals);
             const padRange = Math.max(15000, (maxVal - minVal) * 0.25);
@@ -1171,11 +1217,13 @@
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
 
+                let penDown = false;
                 trendPoints.forEach((pt, i) => {
+                    if (!pt[s.id]) { penDown = false; return; }
                     const val = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
                     const x = padLeft + (trendPoints.length === 1 ? plotW / 2 : (plotW * i) / (trendPoints.length - 1));
                     const y = padTop + plotH * (1 - (val - yMin) / Math.max(1, yMax - yMin));
-                    if (i === 0) ctx.moveTo(x, y);
+                    if (!penDown) { ctx.moveTo(x, y); penDown = true; }
                     else ctx.lineTo(x, y);
 
                     chartPoints.push({ x, y, idx: i, siteId: s.id });
@@ -1183,6 +1231,7 @@
                 ctx.stroke();
 
                 trendPoints.forEach((pt, i) => {
+                    if (!pt[s.id]) return;
                     const val = calculateFareBreakdown(Number(pt[s.id]), bagFee).grandTotal;
                     const x = padLeft + (trendPoints.length === 1 ? plotW / 2 : (plotW * i) / (trendPoints.length - 1));
                     const y = padTop + plotH * (1 - (val - yMin) / Math.max(1, yMax - yMin));
@@ -1428,7 +1477,7 @@
                 const tripDesc = isRound
                     ? `${searchState.depDate} 출발, ${searchState.retDate} 귀국 왕복`
                     : `${searchState.depDate} 출발 편도`;
-                const prompt = `${model.orig.city}(${model.orig.code}) 출발, ${model.dest.city}(${model.dest.code}) 도착, ${tripDesc} 항공권의 성인 1인 기준 최신 최저가 운임을 Google 검색으로 조사하여 요약해 주세요. 스카이스캐너, 구글 플라이트, 네이버 항공권, 트립닷컴 기준 최저가 금액(원화)과 경유 횟수, 추천 항공사를 알려주세요. 답변 마지막 줄에는 반드시 JSON 형식으로 {"skyscanner": 숫자, "google": 숫자, "naver": 숫자, "trip": 숫자} 를 포함해 주세요.`;
+                const prompt = `${model.orig.city}(${model.orig.code}) 출발, ${model.dest.city}(${model.dest.code}) 도착, ${tripDesc} 항공권의 성인 1인 기준 최신 최저가 운임을 Google 검색으로 조사하여 요약해 주세요. 구글 플라이트 최저가와 트립닷컴 판매가(원화), 경유 횟수, 추천 항공사를 알려주세요. 답변 마지막 줄에는 반드시 JSON 형식으로 {"google": 숫자, "trip": 숫자 또는 null} 를 포함해 주세요.`;
 
                 const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
                     method: 'POST',
@@ -1442,16 +1491,17 @@
                 if (!res.ok) throw new Error(data.error?.message || 'API 호출 오류');
 
                 const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '검색 결과를 가져왔습니다.';
-                const jsonMatch = reply.match(/\{[\s\S]*?"skyscanner"[\s\S]*?\}/);
+                const jsonMatch = reply.match(/\{[^{}]*"google"[^{}]*\}/);
                 if (jsonMatch) {
                     try {
                         const parsed = JSON.parse(jsonMatch[0]);
-                        if (parsed.skyscanner > 30000) {
+                        if (parsed.google > 30000) {
                             searchState.liveOverrides = {
-                                skyscanner: Number(parsed.skyscanner),
-                                google: Number(parsed.google || parsed.skyscanner + 1200),
-                                naver: Number(parsed.naver || parsed.skyscanner + 2700),
-                                trip: Number(parsed.trip || parsed.skyscanner + 19500)
+                                google: Number(parsed.google),
+                                trip: parsed.trip > 30000 ? Number(parsed.trip) : null,
+                                airline: null,
+                                agency: null,
+                                names: {}
                             };
                         }
                     } catch (e) {}
@@ -1463,16 +1513,17 @@
 
                 document.getElementById('overviewTimestamp').textContent = timeStr;
                 document.getElementById('liveTimestamp').textContent = `업데이트: ${timeStr}`;
-                resultContent.innerHTML = reply.replace(/\{[\s\S]*?"skyscanner"[\s\S]*?\}/g, '').trim().replace(/\n/g, '<br>');
+                resultContent.innerHTML = reply.replace(/\{[^{}]*"google"[^{}]*\}/g, '').trim().replace(/\n/g, '<br>');
                 resultSection.classList.remove('hidden');
 
-                const skyAdultBase = searchState.liveOverrides?.skyscanner || model.adultBaseFare;
+                const skyAdultBase = searchState.liveOverrides?.google || model.adultBaseFare;
                 trendPoints.push({
                     time: shortTime,
-                    skyscanner: skyAdultBase,
-                    google: searchState.liveOverrides?.google || (skyAdultBase + 1200),
-                    naver: searchState.liveOverrides?.naver || (skyAdultBase + 2700),
-                    trip: searchState.liveOverrides?.trip || (skyAdultBase + 19500)
+                    estimate: !searchState.liveOverrides,
+                    google: skyAdultBase,
+                    trip: searchState.liveOverrides?.trip || null,
+                    airline: null,
+                    agency: null
                 });
                 renderAll();
 
@@ -1480,7 +1531,7 @@
                 priceLogs.unshift({
                     date: timeStr,
                     route: `${model.orig.code}${arrow}${model.dest.code} · ${isRound ? '왕복' : '편도'} (${getPaxSummaryText()})`,
-                    site: `[실시간 AI] 스카이스캐너 (${searchState.includeBaggage ? '20kg 포함' : '기내 7kg'})`,
+                    site: `[실시간 AI] 구글 플라이트 (${searchState.includeBaggage ? '20kg 포함' : '기내 7kg'})`,
                     price: bestBreakdown.grandTotal
                 });
                 saveLogsToStorage();

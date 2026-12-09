@@ -61,31 +61,76 @@ def load_existing_data():
     }
 
 
-def fetch_via_serpapi(fav):
-    """SerpApi(구글 플라이트 실데이터) 키가 있을 경우 1원 단위 최저가 조회"""
-    is_round = fav.get("tripType", "round") == "round"
-    flight_type = "1" if is_round else "2"
-    url = (
-        f"https://serpapi.com/search.json?engine=google_flights"
-        f"&departure_id={fav['origin']}&arrival_id={fav['dest']}"
-        f"&outbound_date={fav['depDate']}&type={flight_type}"
-        f"&currency=KRW&hl=ko&api_key={urllib.parse.quote(SERPAPI_KEY)}"
-    )
-    if is_round and fav.get("retDate"):
-        url += f"&return_date={fav['retDate']}"
+SITE_KEYS = ["google", "trip", "airline", "agency"]
 
-    req = urllib.request.urlopen(url, timeout=20)
-    res = json.loads(req.read().decode("utf-8"))
-    best_flights = res.get("best_flights") or res.get("other_flights") or []
-    if best_flights and "price" in best_flights[0]:
-        base = int(best_flights[0]["price"])
-        return {
-            "skyscanner": base,
-            "google": base + 1200,
-            "naver": base + 2700,
-            "trip": base + 19500
-        }
-    return None
+
+def serpapi_get(params):
+    """SerpApi Google Flights 호출 1회 (무료 플랜 월 250회 차감)"""
+    q = {"engine": "google_flights", "currency": "KRW", "hl": "ko", "gl": "kr", "api_key": SERPAPI_KEY}
+    q.update(params)
+    url = "https://serpapi.com/search.json?" + urllib.parse.urlencode(q)
+    try:
+        return json.loads(urllib.request.urlopen(url, timeout=40).read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        print(f"SerpApi HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
+        raise
+
+
+def cheapest(flights):
+    flights = [f for f in flights if isinstance(f.get("price"), (int, float))]
+    return min(flights, key=lambda f: f["price"]) if flights else None
+
+
+def fetch_via_serpapi(fav):
+    """구글 플라이트 최저가 + 그 항공편의 판매처별(트립닷컴·항공사·여행사) 실제 가격 조회.
+    왕복은 호출 3회(출국편 → 귀국편 → 판매처), 편도는 2회."""
+    is_round = fav.get("tripType", "round") == "round"
+    params = {
+        "departure_id": fav["origin"], "arrival_id": fav["dest"],
+        "outbound_date": fav["depDate"], "type": "1" if is_round else "2",
+    }
+    if is_round:
+        params["return_date"] = fav.get("retDate") or fav["depDate"]
+
+    res = serpapi_get(params)
+    first = cheapest((res.get("best_flights") or []) + (res.get("other_flights") or []))
+    if not first:
+        print(f"[{fav['id']}] 구글 플라이트 결과 없음")
+        return None
+
+    out = {k: None for k in SITE_KEYS}
+    out["names"] = {}
+    out["google"] = int(first["price"])
+
+    try:
+        chosen = first
+        if is_round and first.get("departure_token"):
+            res2 = serpapi_get({**params, "departure_token": first["departure_token"]})
+            chosen = cheapest((res2.get("best_flights") or []) + (res2.get("other_flights") or [])) or first
+        token = chosen.get("booking_token")
+        if not token:
+            print(f"[{fav['id']}] booking_token 없음 - 구글 최저가만 기록")
+            return out
+
+        res3 = serpapi_get({"booking_token": token})
+        options = []
+        for opt in res3.get("booking_options") or []:
+            t = opt.get("together")
+            if t and isinstance(t.get("price"), (int, float)) and t.get("book_with"):
+                options.append((t["book_with"], int(t["price"]), bool(t.get("airline"))))
+        print(f"[{fav['id']}] 판매처 {len(options)}곳: {options[:8]}")
+
+        trip = [o for o in options if "trip.com" in o[0].lower() or "트립닷컴" in o[0]]
+        airline = [o for o in options if o[2]]
+        agency = [o for o in options if not o[2] and o not in trip]
+        for key, group in (("trip", trip), ("airline", airline), ("agency", agency)):
+            if group:
+                name, price, _ = min(group, key=lambda o: o[1])
+                out[key] = price
+                out["names"][key] = name
+    except Exception as e:
+        print(f"[{fav['id']}] 판매처 조회 오류(구글 최저가는 기록): {e}")
+    return out
 
 
 GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"]
@@ -141,11 +186,11 @@ def fetch_via_gemini_model(fav, model):
     if not isinstance(sky, (int, float)) or sky <= 30000:
         print(f"[{fav['id']}] 스카이스캐너 가격 없음: {parsed}")
         return None
-    base = int(sky)
-    out = {"skyscanner": base}
-    for k, gap in (("google", 1200), ("naver", 2700), ("trip", 19500)):
-        v = parsed.get(k)
-        out[k] = int(v) if isinstance(v, (int, float)) and v > 30000 else base + gap
+    vals = [int(v) for v in parsed.values() if isinstance(v, (int, float)) and v > 30000]
+    out = {"google": min(vals), "trip": None, "airline": None, "agency": None, "names": {}}
+    t = parsed.get("trip")
+    if isinstance(t, (int, float)) and t > 30000:
+        out["trip"] = int(t)
     print(f"[{fav['id']}] {model} 조회 성공: {out}")
     return out
 
@@ -160,7 +205,6 @@ def main():
     for fav in favorites:
         fid = fav["id"]
         active_ids.add(fid)
-        default_price = int(fav.get("defaultPrice", 450000))
         bag_fee = int(fav.get("bagFee", 65000))
         prices = None
 
@@ -173,40 +217,29 @@ def main():
             print(f"[{fid}] 조회 오류: {e}")
 
         if not prices:
-            prices = {
-                "skyscanner": default_price,
-                "google": default_price + 1200,
-                "naver": default_price + 2700,
-                "trip": default_price + 19500
-            }
+            print(f"[{fid}] 실시간 조회 실패 - 이번 회차는 기록하지 않음")
+            continue
 
-        entry = {
-            "time": time_label,
-            "skyscanner": int(prices.get("skyscanner", default_price)),
-            "google": int(prices.get("google", default_price + 1200)),
-            "naver": int(prices.get("naver", default_price + 2700)),
-            "trip": int(prices.get("trip", default_price + 19500))
-        }
+        entry = {"time": time_label, "v": 2, "names": prices.get("names", {})}
+        for k in SITE_KEYS:
+            entry[k] = prices.get(k)
 
-        bucket = data["favoritesData"].setdefault(fid, {
-            "meta": fav,
-            "latest": entry,
-            "history": []
-        })
+        bucket = data["favoritesData"].setdefault(fid, {"meta": fav, "latest": entry, "history": []})
         bucket["meta"] = fav
         bucket["latest"] = entry
+        # 예전(추정치) 형식 기록은 버리고 실제 조회 기록만 유지
+        bucket["history"] = [h for h in bucket.get("history", []) if h.get("v") == 2]
         bucket["history"].append(entry)
-        bucket["history"] = bucket["history"][-36:]
+        bucket["history"] = bucket["history"][-60:]
 
-        best_site = min(
-            [("스카이스캐너", entry["skyscanner"]), ("구글 플라이트", entry["google"]), ("네이버 항공권", entry["naver"])],
-            key=lambda x: x[1]
-        )
+        labels = {"google": "구글 플라이트", "trip": "트립닷컴", "airline": "항공사 직접", "agency": "여행사"}
+        best_key = min((k for k in SITE_KEYS if entry.get(k)), key=lambda k: entry[k])
+        best_name = entry["names"].get(best_key) or labels[best_key]
         data["logs"].insert(0, {
             "date": full_date_str,
             "route": f"⭐ {fav['label']} (성인1)",
-            "site": f"[즐겨찾기 자동수집] {best_site[0]}",
-            "price": best_site[1] + bag_fee
+            "site": f"[자동수집] {labels[best_key]}" + (f" · {best_name}" if best_name != labels[best_key] else ""),
+            "price": entry[best_key] + bag_fee
         })
 
     for old_id in list(data["favoritesData"].keys()):

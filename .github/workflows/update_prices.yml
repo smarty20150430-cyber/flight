@@ -1,9 +1,9 @@
-name: Update Flight Prices Every 4 Hours
+name: Update Flight Prices Daily
 
 on:
   schedule:
-    # 8시간마다 자동 실행 (SerpApi 무료 월 250회 이내: 노선 2개 × 하루 3회 × 30일 = 180회)
-    - cron: '0 */8 * * *'
+    # 매일 1회 자동 실행 (UTC 0시 = 한국시간 오전 9시). 노선 2개 × 호출 3회 × 30일 = 180회 (SerpApi 무료 월 250회 이내)
+    - cron: '0 0 * * *'
   workflow_dispatch: # GitHub Actions 탭에서 수동 즉시 실행 가능
 
 permissions:
