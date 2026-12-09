@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10 00:12",
+  "updatedAt": "2026-12-10 00:14",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -106,7 +106,7 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/10 00:12",
+        "time": "12/10 00:14",
         "v": 2,
         "names": {},
         "google": 428928,
@@ -132,11 +132,26 @@
           "trip": null,
           "airline": null,
           "agency": null
+        },
+        {
+          "time": "12/10 00:14",
+          "v": 2,
+          "names": {},
+          "google": 428928,
+          "trip": null,
+          "airline": null,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-10 00:14",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 493928
+    },
     {
       "date": "2026-12-10 00:12",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
