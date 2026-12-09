@@ -3,14 +3,15 @@ import json
 import re
 from datetime import datetime, timezone, timedelta
 import urllib.request
+import urllib.parse
 
 KST = timezone(timedelta(hours=9))
 now = datetime.now(KST)
 time_label = now.strftime("%m/%d %H:%M")
 full_date_str = now.strftime("%Y-%m-%d %H:%M")
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-SERPAPI_KEY = os.environ.get("SERPAPI_KEY", "")
+GEMINI_API_KEY = "".join(os.environ.get("GEMINI_API_KEY", "").split())
+SERPAPI_KEY = "".join(os.environ.get("SERPAPI_KEY", "").split())
 
 DEFAULT_FAVORITES = [
     {
@@ -67,7 +68,7 @@ def fetch_via_serpapi(fav):
         f"https://serpapi.com/search.json?engine=google_flights"
         f"&departure_id={fav['origin']}&arrival_id={fav['dest']}"
         f"&outbound_date={fav['depDate']}&type={flight_type}"
-        f"&currency=KRW&hl=ko&api_key={SERPAPI_KEY}"
+        f"&currency=KRW&hl=ko&api_key={urllib.parse.quote(SERPAPI_KEY)}"
     )
     if is_round and fav.get("retDate"):
         url += f"&return_date={fav['retDate']}"
@@ -88,29 +89,47 @@ def fetch_via_serpapi(fav):
 
 def fetch_via_gemini(fav):
     """Google AI Studio(Gemini + Google Search Grounding)로 즐겨찾기 일정 최저가 조회"""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={urllib.parse.quote(GEMINI_API_KEY)}"
     default_price = int(fav.get("defaultPrice", 450000))
     is_round = fav.get("tripType", "round") == "round"
     trip_str = f"{fav['depDate']} 출발 ~ {fav.get('retDate')} 귀국 왕복" if is_round else f"{fav['depDate']} 출발 편도"
 
     prompt = (
-        f"{fav['origin']} 출발, {fav['dest']} 도착 ({trip_str}, 성인 1인 기준) "
-        f"최신 항공권 최저가(원화)를 Google 검색으로 확인하여 아래 JSON 형식으로만 출력하세요: "
-        f'{{"skyscanner": {default_price}, "google": {default_price + 1200}, "naver": {default_price + 2700}, "trip": {default_price + 19500}}}'
+        f"{fav['origin']} 출발, {fav['dest']} 도착 ({trip_str}, 성인 1인 기준) 항공권의 "
+        f"현재 최저가(원화, 세금 포함)를 Google 검색으로 실제로 확인하세요. "
+        f"스카이스캐너, 구글 플라이트, 네이버 항공권, 트립닷컴 각각의 최저가를 찾고, "
+        f"찾지 못한 사이트는 null로 두세요. 예시 숫자를 그대로 쓰지 말고 검색으로 확인한 값만 쓰세요. "
+        f"답변 마지막 줄에 다음 형식의 JSON 한 줄만 출력하세요: "
+        f'{{"skyscanner": 숫자, "google": 숫자, "naver": 숫자, "trip": 숫자}}'
     )
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "tools": [{"google_search": {}}]
     }).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    res = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8"))
-    text = res["candidates"][0]["content"]["parts"][0]["text"]
-    m = re.search(r"\{[\s\S]*?\}", text)
-    if m:
-        parsed = json.loads(m.group(0))
-        if int(parsed.get("skyscanner", 0)) > 30000:
-            return parsed
-    return None
+    res = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+    parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    text = "\n".join(p.get("text", "") for p in parts)
+    matches = re.findall(r"\{[^{}]*\"skyscanner\"[^{}]*\}", text)
+    if not matches:
+        print(f"[{fav['id']}] Gemini 응답에서 JSON을 찾지 못함: {text[:200]}")
+        return None
+    try:
+        parsed = json.loads(matches[-1].replace(",000", "000"))
+    except ValueError:
+        print(f"[{fav['id']}] JSON 해석 실패: {matches[-1]}")
+        return None
+    sky = parsed.get("skyscanner")
+    if not isinstance(sky, (int, float)) or sky <= 30000:
+        print(f"[{fav['id']}] 스카이스캐너 가격 없음: {parsed}")
+        return None
+    base = int(sky)
+    out = {"skyscanner": base}
+    for k, gap in (("google", 1200), ("naver", 2700), ("trip", 19500)):
+        v = parsed.get(k)
+        out[k] = int(v) if isinstance(v, (int, float)) and v > 30000 else base + gap
+    print(f"[{fav['id']}] Gemini 조회 성공: {out}")
+    return out
 
 
 def main():
