@@ -92,6 +92,18 @@ def cheapest(flights):
     return min(flights, key=lambda f: f["price"]) if flights else None
 
 
+def fill_sellers(out, options):
+    """판매처 목록을 트립닷컴 / 항공사 직접 / 기타 여행사로 나눠 각 최저가 기록"""
+    trip = [o for o in options if "trip.com" in o[0].lower() or "트립닷컴" in o[0]]
+    airline = [o for o in options if o[2]]
+    agency = [o for o in options if not o[2] and o not in trip]
+    for key, group in (("trip", trip), ("airline", airline), ("agency", agency)):
+        if group:
+            name, price, _ = min(group, key=lambda o: o[1])
+            out[key] = price
+            out["names"][key] = name
+
+
 def fetch_via_serpapi(fav):
     """구글 플라이트 최저가 + 그 항공편의 판매처별(트립닷컴·항공사·여행사) 실제 가격 조회.
     왕복은 호출 3회(출국편 → 귀국편 → 판매처), 편도는 2회."""
@@ -112,8 +124,26 @@ def fetch_via_serpapi(fav):
         pick = next((f for f in flights if f.get("departure_token")), None)
         if pick:
             res2 = serpapi_get({**params, "departure_token": pick["departure_token"]})
-            chosen = cheapest((res2.get("best_flights") or []) + (res2.get("other_flights") or []))
+            rets = (res2.get("best_flights") or []) + (res2.get("other_flights") or [])
+            chosen = cheapest(rets)
             first = chosen
+            if not first:
+                # 귀국편에도 가격이 없으면 판매처 화면에서 가격 확인 (호출 3회째)
+                rb = next((f for f in rets if f.get("booking_token")), None)
+                if rb:
+                    res3 = serpapi_get({**params, "booking_token": rb["booking_token"]})
+                    priced = []
+                    for opt in res3.get("booking_options") or []:
+                        t = opt.get("together") or {}
+                        if isinstance(t.get("price"), (int, float)) and t.get("book_with"):
+                            priced.append((t["book_with"], int(t["price"]), bool(t.get("airline"))))
+                    print(f"[{fav['id']}] 판매처 {len(priced)}곳: {priced[:8]}")
+                    if priced:
+                        out = {k: None for k in SITE_KEYS}
+                        out["names"] = {}
+                        out["google"] = min(p[1] for p in priced)
+                        fill_sellers(out, priced)
+                        return out
     if not first:
         print(f"[{fav['id']}] 구글 플라이트에 가격이 표시된 항공편 없음")
         return None
@@ -146,14 +176,7 @@ def fetch_via_serpapi(fav):
                     options.append((t["book_with"], int(price), bool(t.get("airline"))))
         print(f"[{fav['id']}] 판매처 {len(options)}곳: {options[:8]}")
 
-        trip = [o for o in options if "trip.com" in o[0].lower() or "트립닷컴" in o[0]]
-        airline = [o for o in options if o[2]]
-        agency = [o for o in options if not o[2] and o not in trip]
-        for key, group in (("trip", trip), ("airline", airline), ("agency", agency)):
-            if group:
-                name, price, _ = min(group, key=lambda o: o[1])
-                out[key] = price
-                out["names"][key] = name
+        fill_sellers(out, options)
     except Exception as e:
         print(f"[{fav['id']}] 판매처 조회 오류(구글 최저가는 기록): {e}")
     return out
