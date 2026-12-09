@@ -104,9 +104,18 @@ def fetch_via_serpapi(fav):
         params["return_date"] = fav.get("retDate") or fav["depDate"]
 
     res = serpapi_get(params)
-    first = cheapest((res.get("best_flights") or []) + (res.get("other_flights") or []))
+    flights = (res.get("best_flights") or []) + (res.get("other_flights") or [])
+    first = cheapest(flights)
+    chosen = None
+    if not first and is_round:
+        # 첫 화면에 가격이 없는 노선(예: 꾸이년)은 출국편을 골라 귀국편 화면에서 왕복 가격을 확인
+        pick = next((f for f in flights if f.get("departure_token")), None)
+        if pick:
+            res2 = serpapi_get({**params, "departure_token": pick["departure_token"]})
+            chosen = cheapest((res2.get("best_flights") or []) + (res2.get("other_flights") or []))
+            first = chosen
     if not first:
-        print(f"[{fav['id']}] 구글 플라이트 결과 없음")
+        print(f"[{fav['id']}] 구글 플라이트에 가격이 표시된 항공편 없음")
         return None
 
     out = {k: None for k in SITE_KEYS}
@@ -114,10 +123,11 @@ def fetch_via_serpapi(fav):
     out["google"] = int(first["price"])
 
     try:
-        chosen = first
-        if is_round and first.get("departure_token"):
-            res2 = serpapi_get({**params, "departure_token": first["departure_token"]})
-            chosen = cheapest((res2.get("best_flights") or []) + (res2.get("other_flights") or [])) or first
+        if chosen is None:
+            chosen = first
+            if is_round and first.get("departure_token"):
+                res2 = serpapi_get({**params, "departure_token": first["departure_token"]})
+                chosen = cheapest((res2.get("best_flights") or []) + (res2.get("other_flights") or [])) or first
         token = chosen.get("booking_token")
         if not token:
             print(f"[{fav['id']}] booking_token 없음 - 구글 최저가만 기록")
@@ -127,8 +137,13 @@ def fetch_via_serpapi(fav):
         options = []
         for opt in res3.get("booking_options") or []:
             t = opt.get("together")
-            if t and isinstance(t.get("price"), (int, float)) and t.get("book_with"):
-                options.append((t["book_with"], int(t["price"]), bool(t.get("airline"))))
+            if t and t.get("book_with"):
+                price = t.get("price")
+                if not isinstance(price, (int, float)):
+                    # 판매처가 하나뿐이면 구글이 판매처 가격을 따로 주지 않음 → 선택한 항공편 가격과 동일
+                    price = chosen.get("price") if len(res3.get("booking_options") or []) == 1 else None
+                if isinstance(price, (int, float)):
+                    options.append((t["book_with"], int(price), bool(t.get("airline"))))
         print(f"[{fav['id']}] 판매처 {len(options)}곳: {options[:8]}")
 
         trip = [o for o in options if "trip.com" in o[0].lower() or "트립닷컴" in o[0]]
