@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10 00:16",
+  "updatedAt": "2026-12-10 00:18",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -106,7 +106,7 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/10 00:16",
+        "time": "12/10 00:18",
         "v": 2,
         "names": {
           "airline": "이스타항공"
@@ -154,11 +154,28 @@
           "trip": null,
           "airline": 428928,
           "agency": null
+        },
+        {
+          "time": "12/10 00:18",
+          "v": 2,
+          "names": {
+            "airline": "이스타항공"
+          },
+          "google": 428928,
+          "trip": null,
+          "airline": 428928,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-10 00:18",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 493928
+    },
     {
       "date": "2026-12-10 00:16",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
