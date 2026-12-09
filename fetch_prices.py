@@ -88,9 +88,21 @@ def fetch_via_serpapi(fav):
     return None
 
 
+GEMINI_MODELS = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
+
+
 def fetch_via_gemini(fav):
+    """한도 초과(429)나 모델 없음(404)이면 다음 모델로 넘어가며 조회"""
+    for model in GEMINI_MODELS:
+        result = fetch_via_gemini_model(fav, model)
+        if result != "retry":
+            return result
+    return None
+
+
+def fetch_via_gemini_model(fav, model):
     """Google AI Studio(Gemini + Google Search Grounding)로 즐겨찾기 일정 최저가 조회"""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     default_price = int(fav.get("defaultPrice", 450000))
     is_round = fav.get("tripType", "round") == "round"
     trip_str = f"{fav['depDate']} 출발 ~ {fav.get('retDate')} 귀국 왕복" if is_round else f"{fav['depDate']} 출발 편도"
@@ -111,9 +123,9 @@ def fetch_via_gemini(fav):
     try:
         res = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:500]
-        print(f"[{fav['id']}] Gemini HTTP {e.code} (키 길이 {len(GEMINI_API_KEY)}): {detail}")
-        return None
+        detail = e.read().decode("utf-8", "replace")[:300]
+        print(f"[{fav['id']}] {model} HTTP {e.code}: {detail}")
+        return "retry" if e.code in (404, 429, 503) else None
     parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
     text = "\n".join(p.get("text", "") for p in parts)
     matches = re.findall(r"\{[^{}]*\"skyscanner\"[^{}]*\}", text)
@@ -134,7 +146,7 @@ def fetch_via_gemini(fav):
     for k, gap in (("google", 1200), ("naver", 2700), ("trip", 19500)):
         v = parsed.get(k)
         out[k] = int(v) if isinstance(v, (int, float)) and v > 30000 else base + gap
-    print(f"[{fav['id']}] Gemini 조회 성공: {out}")
+    print(f"[{fav['id']}] {model} 조회 성공: {out}")
     return out
 
 
