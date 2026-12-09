@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timezone, timedelta
 import urllib.request
 import urllib.parse
+import urllib.error
 
 KST = timezone(timedelta(hours=9))
 now = datetime.now(KST)
@@ -89,7 +90,7 @@ def fetch_via_serpapi(fav):
 
 def fetch_via_gemini(fav):
     """Google AI Studio(Gemini + Google Search Grounding)로 즐겨찾기 일정 최저가 조회"""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={urllib.parse.quote(GEMINI_API_KEY)}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent"
     default_price = int(fav.get("defaultPrice", 450000))
     is_round = fav.get("tripType", "round") == "round"
     trip_str = f"{fav['depDate']} 출발 ~ {fav.get('retDate')} 귀국 왕복" if is_round else f"{fav['depDate']} 출발 편도"
@@ -106,8 +107,13 @@ def fetch_via_gemini(fav):
         "contents": [{"parts": [{"text": prompt}]}],
         "tools": [{"google_search": {}}]
     }).encode("utf-8")
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    res = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY})
+    try:
+        res = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:500]
+        print(f"[{fav['id']}] Gemini HTTP {e.code} (키 길이 {len(GEMINI_API_KEY)}): {detail}")
+        return None
     parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
     text = "\n".join(p.get("text", "") for p in parts)
     matches = re.findall(r"\{[^{}]*\"skyscanner\"[^{}]*\}", text)
