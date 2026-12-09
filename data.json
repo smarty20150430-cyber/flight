@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09 22:47",
+  "updatedAt": "2026-12-10 00:10",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -106,87 +106,34 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/09 22:47",
-        "skyscanner": 430333,
-        "google": 431533,
-        "naver": 433033,
-        "trip": 449833
+        "time": "12/10 00:10",
+        "v": 2,
+        "names": {},
+        "google": 430345,
+        "trip": null,
+        "airline": null,
+        "agency": null
       },
       "history": [
         {
-          "time": "12/09 21:57",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 21:59",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:00",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:05",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:19",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:21",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:23",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:35",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:39",
-          "skyscanner": 389000,
-          "google": 390200,
-          "naver": 391700,
-          "trip": 408500
-        },
-        {
-          "time": "12/09 22:47",
-          "skyscanner": 430333,
-          "google": 431533,
-          "naver": 433033,
-          "trip": 449833
+          "time": "12/10 00:10",
+          "v": 2,
+          "names": {},
+          "google": 430345,
+          "trip": null,
+          "airline": null,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-10 00:10",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 495345
+    },
     {
       "date": "2026-12-09 22:47",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
