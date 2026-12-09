@@ -66,7 +66,7 @@ SITE_KEYS = ["google", "trip", "airline", "agency"]
 
 def serpapi_get(params):
     """SerpApi Google Flights 호출 1회 (무료 플랜 월 250회 차감)"""
-    q = {"engine": "google_flights", "currency": "KRW", "hl": "ko", "gl": "kr", "api_key": SERPAPI_KEY}
+    q = {"engine": "google_flights", "currency": "KRW", "hl": "ko", "api_key": SERPAPI_KEY}
     q.update(params)
     url = "https://serpapi.com/search.json?" + urllib.parse.urlencode(q)
     try:
@@ -112,7 +112,7 @@ def fetch_via_serpapi(fav):
             print(f"[{fav['id']}] booking_token 없음 - 구글 최저가만 기록")
             return out
 
-        res3 = serpapi_get({"booking_token": token})
+        res3 = serpapi_get({**params, "booking_token": token})
         options = []
         for opt in res3.get("booking_options") or []:
             t = opt.get("together")
