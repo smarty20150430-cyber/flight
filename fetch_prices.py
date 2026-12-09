@@ -115,7 +115,7 @@ def fetch_via_gemini(fav):
         print(f"[{fav['id']}] Gemini 응답에서 JSON을 찾지 못함: {text[:200]}")
         return None
     try:
-        parsed = json.loads(matches[-1].replace(",000", "000"))
+        parsed = json.loads(re.sub(r"(?<=\d),(?=\d{3})", "", matches[-1]))
     except ValueError:
         print(f"[{fav['id']}] JSON 해석 실패: {matches[-1]}")
         return None
