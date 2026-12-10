@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10 00:18",
+  "updatedAt": "2026-12-10 22:16",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -13,8 +13,30 @@
         "defaultPrice": 638500,
         "bagFee": 75600
       },
-      "latest": null,
-      "history": []
+      "latest": {
+        "time": "12/10 22:16",
+        "v": 2,
+        "names": {
+          "agency": "Booking.com"
+        },
+        "google": 1194525,
+        "trip": null,
+        "airline": null,
+        "agency": 1115745
+      },
+      "history": [
+        {
+          "time": "12/10 22:16",
+          "v": 2,
+          "names": {
+            "agency": "Booking.com"
+          },
+          "google": 1194525,
+          "trip": null,
+          "airline": null,
+          "agency": 1115745
+        }
+      ]
     },
     "ICN-DAD_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -29,14 +51,14 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/10 00:18",
+        "time": "12/10 22:16",
         "v": 2,
         "names": {
-          "airline": "이스타항공"
+          "airline": "제주항공, Jettzy"
         },
-        "google": 428928,
+        "google": 430794,
         "trip": null,
-        "airline": 428928,
+        "airline": 446449,
         "agency": null
       },
       "history": [
@@ -88,11 +110,34 @@
           "trip": null,
           "airline": 428928,
           "agency": null
+        },
+        {
+          "time": "12/10 22:16",
+          "v": 2,
+          "names": {
+            "airline": "제주항공, Jettzy"
+          },
+          "google": 430794,
+          "trip": null,
+          "airline": 446449,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-10 22:16",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 495794
+    },
+    {
+      "date": "2026-12-10 22:16",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · Booking.com",
+      "price": 1191345
+    },
     {
       "date": "2026-12-10 00:18",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
