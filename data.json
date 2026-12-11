@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10 22:16",
+  "updatedAt": "2026-12-11 22:53",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -51,14 +51,14 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/10 22:16",
+        "time": "12/11 22:53",
         "v": 2,
         "names": {
           "airline": "제주항공, Jettzy"
         },
-        "google": 430794,
+        "google": 411699,
         "trip": null,
-        "airline": 446449,
+        "airline": 425803,
         "agency": null
       },
       "history": [
@@ -121,11 +121,28 @@
           "trip": null,
           "airline": 446449,
           "agency": null
+        },
+        {
+          "time": "12/11 22:53",
+          "v": 2,
+          "names": {
+            "airline": "제주항공, Jettzy"
+          },
+          "google": 411699,
+          "trip": null,
+          "airline": 425803,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-11 22:53",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 476699
+    },
     {
       "date": "2026-12-10 22:16",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
