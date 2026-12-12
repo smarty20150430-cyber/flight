@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11 22:53",
+  "updatedAt": "2026-12-12 22:51",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -14,15 +14,13 @@
         "bagFee": 75600
       },
       "latest": {
-        "time": "12/10 22:16",
+        "time": "12/12 22:51",
         "v": 2,
-        "names": {
-          "agency": "Booking.com"
-        },
-        "google": 1194525,
+        "names": {},
+        "google": 686359,
         "trip": null,
         "airline": null,
-        "agency": 1115745
+        "agency": null
       },
       "history": [
         {
@@ -35,6 +33,15 @@
           "trip": null,
           "airline": null,
           "agency": 1115745
+        },
+        {
+          "time": "12/12 22:51",
+          "v": 2,
+          "names": {},
+          "google": 686359,
+          "trip": null,
+          "airline": null,
+          "agency": null
         }
       ]
     },
@@ -51,14 +58,14 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/11 22:53",
+        "time": "12/12 22:51",
         "v": 2,
         "names": {
-          "airline": "제주항공, Jettzy"
+          "airline": "베트남항공, Jettzy"
         },
-        "google": 411699,
+        "google": 425462,
         "trip": null,
-        "airline": 425803,
+        "airline": 439579,
         "agency": null
       },
       "history": [
@@ -132,11 +139,34 @@
           "trip": null,
           "airline": 425803,
           "agency": null
+        },
+        {
+          "time": "12/12 22:51",
+          "v": 2,
+          "names": {
+            "airline": "베트남항공, Jettzy"
+          },
+          "google": 425462,
+          "trip": null,
+          "airline": 439579,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-12 22:51",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 490462
+    },
+    {
+      "date": "2026-12-12 22:51",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 761959
+    },
     {
       "date": "2026-12-11 22:53",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
