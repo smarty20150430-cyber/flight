@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14 21:43",
+  "updatedAt": "2026-12-16 03:34",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -67,14 +67,14 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/14 21:43",
+        "time": "12/16 03:34",
         "v": 2,
         "names": {
           "airline": "홍콩 익스프레스항공, 제주항공"
         },
-        "google": 422051,
+        "google": 422566,
         "trip": null,
-        "airline": 422051,
+        "airline": 422635,
         "agency": null
       },
       "history": [
@@ -181,11 +181,28 @@
           "trip": null,
           "airline": 422051,
           "agency": null
+        },
+        {
+          "time": "12/16 03:34",
+          "v": 2,
+          "names": {
+            "airline": "홍콩 익스프레스항공, 제주항공"
+          },
+          "google": 422566,
+          "trip": null,
+          "airline": 422635,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-16 03:34",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 487566
+    },
     {
       "date": "2026-12-14 21:43",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
