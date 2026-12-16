@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16 03:34",
+  "updatedAt": "2026-12-16 20:09",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -14,10 +14,10 @@
         "bagFee": 75600
       },
       "latest": {
-        "time": "12/14 21:43",
+        "time": "12/16 20:09",
         "v": 2,
         "names": {},
-        "google": 760642,
+        "google": 745079,
         "trip": null,
         "airline": null,
         "agency": null
@@ -51,6 +51,15 @@
           "trip": null,
           "airline": null,
           "agency": null
+        },
+        {
+          "time": "12/16 20:09",
+          "v": 2,
+          "names": {},
+          "google": 745079,
+          "trip": null,
+          "airline": null,
+          "agency": null
         }
       ]
     },
@@ -67,14 +76,14 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/16 03:34",
+        "time": "12/16 20:09",
         "v": 2,
         "names": {
-          "airline": "홍콩 익스프레스항공, 제주항공"
+          "airline": "홍콩 익스프레스항공, Sun PhuQuoc Airways"
         },
-        "google": 422566,
+        "google": 424865,
         "trip": null,
-        "airline": 422635,
+        "airline": 424865,
         "agency": null
       },
       "history": [
@@ -192,11 +201,34 @@
           "trip": null,
           "airline": 422635,
           "agency": null
+        },
+        {
+          "time": "12/16 20:09",
+          "v": 2,
+          "names": {
+            "airline": "홍콩 익스프레스항공, Sun PhuQuoc Airways"
+          },
+          "google": 424865,
+          "trip": null,
+          "airline": 424865,
+          "agency": null
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-16 20:09",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 489865
+    },
+    {
+      "date": "2026-12-16 20:09",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 820679
+    },
     {
       "date": "2026-12-16 03:34",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
