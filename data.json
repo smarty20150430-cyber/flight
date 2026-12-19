@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18 13:09",
+  "updatedAt": "2026-12-19 13:03",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -14,15 +14,15 @@
         "bagFee": 75600
       },
       "latest": {
-        "time": "12/18 13:09",
+        "time": "12/19 13:03",
         "v": 2,
         "names": {
-          "agency": "FlightHub"
+          "agency": "eSky"
         },
-        "google": 781623,
+        "google": 676766,
         "trip": null,
         "airline": null,
-        "agency": 781623
+        "agency": 609382
       },
       "history": [
         {
@@ -82,6 +82,17 @@
           "trip": null,
           "airline": null,
           "agency": 781623
+        },
+        {
+          "time": "12/19 13:03",
+          "v": 2,
+          "names": {
+            "agency": "eSky"
+          },
+          "google": 676766,
+          "trip": null,
+          "airline": null,
+          "agency": 609382
         }
       ]
     },
@@ -98,15 +109,16 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/18 13:09",
+        "time": "12/19 13:03",
         "v": 2,
         "names": {
-          "airline": "제주항공, Sun PhuQuoc Airways"
+          "airline": "제주항공, Sun PhuQuoc Airways",
+          "agency": "Flightnetwork"
         },
-        "google": 410596,
+        "google": 410303,
         "trip": null,
-        "airline": 410596,
-        "agency": null
+        "airline": 410303,
+        "agency": 401132
       },
       "history": [
         {
@@ -256,11 +268,35 @@
           "trip": null,
           "airline": 410596,
           "agency": null
+        },
+        {
+          "time": "12/19 13:03",
+          "v": 2,
+          "names": {
+            "airline": "제주항공, Sun PhuQuoc Airways",
+            "agency": "Flightnetwork"
+          },
+          "google": 410303,
+          "trip": null,
+          "airline": 410303,
+          "agency": 401132
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-19 13:03",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · Flightnetwork",
+      "price": 466132
+    },
+    {
+      "date": "2026-12-19 13:03",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · eSky",
+      "price": 684982
+    },
     {
       "date": "2026-12-18 13:09",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
