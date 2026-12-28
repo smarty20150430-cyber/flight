@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27 13:35",
+  "updatedAt": "2026-12-28 13:58",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -14,15 +14,13 @@
         "bagFee": 75600
       },
       "latest": {
-        "time": "12/27 13:35",
+        "time": "12/28 13:58",
         "v": 2,
-        "names": {
-          "agency": "eDreams"
-        },
-        "google": 811906,
+        "names": {},
+        "google": 814382,
         "trip": null,
         "airline": null,
-        "agency": 665271
+        "agency": null
       },
       "history": [
         {
@@ -181,6 +179,15 @@
           "trip": null,
           "airline": null,
           "agency": 665271
+        },
+        {
+          "time": "12/28 13:58",
+          "v": 2,
+          "names": {},
+          "google": 814382,
+          "trip": null,
+          "airline": null,
+          "agency": null
         }
       ]
     },
@@ -197,16 +204,16 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/27 13:35",
+        "time": "12/28 13:58",
         "v": 2,
         "names": {
-          "trip": "Trip.com",
-          "agency": "eSky"
+          "airline": "홍콩 익스프레스항공, Jettzy",
+          "agency": "Agoda"
         },
-        "google": 325736,
-        "trip": 402387,
-        "airline": null,
-        "agency": 313803
+        "google": 414695,
+        "trip": null,
+        "airline": 427854,
+        "agency": 382825
       },
       "history": [
         {
@@ -461,11 +468,35 @@
           "trip": 402387,
           "airline": null,
           "agency": 313803
+        },
+        {
+          "time": "12/28 13:58",
+          "v": 2,
+          "names": {
+            "airline": "홍콩 익스프레스항공, Jettzy",
+            "agency": "Agoda"
+          },
+          "google": 414695,
+          "trip": null,
+          "airline": 427854,
+          "agency": 382825
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-28 13:58",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · Agoda",
+      "price": 447825
+    },
+    {
+      "date": "2026-12-28 13:58",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 구글 플라이트",
+      "price": 889982
+    },
     {
       "date": "2026-12-27 13:35",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
