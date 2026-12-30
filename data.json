@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29 15:05",
+  "updatedAt": "2026-12-30 14:10",
   "favoritesData": {
     "ICN-UIH_2027-01-25_2027-01-28_round": {
       "meta": {
@@ -14,16 +14,15 @@
         "bagFee": 75600
       },
       "latest": {
-        "time": "12/29 15:05",
+        "time": "12/30 14:10",
         "v": 2,
         "names": {
-          "trip": "Trip.com",
-          "agency": "eDreams"
+          "agency": "Kiwi.com"
         },
-        "google": 779726,
-        "trip": 799525,
+        "google": 766525,
+        "trip": null,
         "airline": null,
-        "agency": 608019
+        "agency": 706858
       },
       "history": [
         {
@@ -203,6 +202,17 @@
           "trip": 799525,
           "airline": null,
           "agency": 608019
+        },
+        {
+          "time": "12/30 14:10",
+          "v": 2,
+          "names": {
+            "agency": "Kiwi.com"
+          },
+          "google": 766525,
+          "trip": null,
+          "airline": null,
+          "agency": 706858
         }
       ]
     },
@@ -219,16 +229,15 @@
         "bagFee": 65000
       },
       "latest": {
-        "time": "12/29 15:05",
+        "time": "12/30 14:10",
         "v": 2,
         "names": {
-          "airline": "홍콩 익스프레스항공, Jettzy",
-          "agency": "CheapOair"
+          "agency": "eSky"
         },
-        "google": 413911,
+        "google": 349456,
         "trip": null,
-        "airline": 427007,
-        "agency": 444921
+        "airline": null,
+        "agency": 346993
       },
       "history": [
         {
@@ -507,11 +516,34 @@
           "trip": null,
           "airline": 427007,
           "agency": 444921
+        },
+        {
+          "time": "12/30 14:10",
+          "v": 2,
+          "names": {
+            "agency": "eSky"
+          },
+          "google": 349456,
+          "trip": null,
+          "airline": null,
+          "agency": 346993
         }
       ]
     }
   },
   "logs": [
+    {
+      "date": "2026-12-30 14:10",
+      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · eSky",
+      "price": 411993
+    },
+    {
+      "date": "2026-12-30 14:10",
+      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
+      "site": "[자동수집] 여행사 · Kiwi.com",
+      "price": 782458
+    },
     {
       "date": "2026-12-29 15:05",
       "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
@@ -856,18 +888,6 @@
     },
     {
       "date": "2026-12-09 22:00",
-      "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
-      "site": "[즐겨찾기 자동수집] 스카이스캐너",
-      "price": 714100
-    },
-    {
-      "date": "2026-12-09 21:59",
-      "route": "⭐ 인천(ICN)↔다낭(DAD) · 1/25~1/28 (성인1)",
-      "site": "[즐겨찾기 자동수집] 스카이스캐너",
-      "price": 454000
-    },
-    {
-      "date": "2026-12-09 21:59",
       "route": "⭐ 인천(ICN)↔꾸이년(UIH) · 1/25~1/28 (성인1)",
       "site": "[즐겨찾기 자동수집] 스카이스캐너",
       "price": 714100
